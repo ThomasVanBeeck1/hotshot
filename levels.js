@@ -30,15 +30,19 @@ function buildPresetLevel(num) {
 function loadLevel(num) {
   closeModals();
   levelNum = num; score = 0; ballsLeft = 10; levelFinished = false;
-  aceTarget = 8000 + num * 1500;
   document.querySelectorAll(".pu-select").forEach(cb => cb.disabled = false);
-  const theme = getTheme();
-  document.getElementById("theme-badge").innerText = `Level ${levelNum} • ${theme.name}`;
+  const theme = getTheme(), cloudLvl = CLOUD_LEVELS[num];
+  aceTarget = cloudLvl ? cloudLvl.ace_target : (8000 + num * 1500);
+
+  document.getElementById("theme-badge").innerText = `Level ${levelNum} • ${cloudLvl ? cloudLvl.title : theme.name}`;
   document.getElementById("ace-target").innerText = aceTarget;
   document.getElementById("balls-left").innerText = ballsLeft;
+  if (document.getElementById("lvl-title")) document.getElementById("lvl-title").value = cloudLvl ? cloudLvl.title : `Level ${num}`;
+  if (document.getElementById("lvl-ace")) document.getElementById("lvl-ace").value = aceTarget;
   updateHighscoreUI(); popups = []; particles = [];
 
-  if (num <= 5) { pegs = buildPresetLevel(num); }
+  if (cloudLvl) { pegs = JSON.parse(JSON.stringify(cloudLvl.pegs)); }
+  else if (num <= 5) { pegs = buildPresetLevel(num); }
   else {
     pegs = [];
     for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {

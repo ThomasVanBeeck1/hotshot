@@ -69,6 +69,11 @@ function updatePhysics() {
   if (balls.length === 0) {
     checkLevelStatus();    
   }
+
+      b.trail = b.trail || [];
+    b.trail.push({ x: b.x, y: b.y });
+    if (b.trail.length > 12) b.trail.shift();
+
   document.getElementById("score").innerText = score;
 }
 

@@ -3,26 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HotShot Arcade</title>
+  <title>HotShot: De Reis</title>
   <style>
     body { background: #f0f4f8; color: #1e293b; font-family: 'Segoe UI', sans-serif; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 16px; margin: 0; }
     .stage { position: relative; width: 100%; max-width: 800px; aspect-ratio: 4/3; }
     canvas { width: 100%; height: 100%; border: 4px solid #cbd5e1; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); cursor: crosshair; touch-action: none; display: block; }
     .panel { width: 270px; background: #fff; padding: 16px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
     .badge { background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: bold; }
-    button { margin-top: 8px; padding: 9px; width: 100%; border: none; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; font-weight: bold; cursor: pointer; }
+    button { margin-top: 8px; padding: 10px; width: 100%; border: none; border-radius: 12px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; font-weight: bold; cursor: pointer; transition: 0.15s; }
+    button:hover { transform: translateY(-1px); filter: brightness(1.06); }
     button.alt { background: linear-gradient(135deg, #10b981, #059669); }
     button.share { background: linear-gradient(135deg, #f59e0b, #d97706); }
     button.ghost { background: #e2e8f0; color: #334155; font-size: 12px; }
-    select, textarea, input[type="text"] { width: 100%; margin-top: 6px; padding: 6px; border-radius: 8px; border: 1px solid #cbd5e1; box-sizing: border-box; }
+    select, textarea, input[type="text"] { width: 100%; margin-top: 6px; padding: 7px; border-radius: 8px; border: 1px solid #cbd5e1; box-sizing: border-box; }
     label { display: block; margin-top: 6px; font-size: 13px; }
     .lb-list { list-style: none; padding: 0; margin: 6px 0; font-size: 12px; }
     .lb-list li { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid #f1f5f9; }
-    .overlay { position: absolute; inset: 4px; background: rgba(15, 23, 42, 0.78); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-    .modal { background: #fff; padding: 24px; border-radius: 16px; text-align: center; width: 85%; max-width: 400px; max-height: 85%; overflow-y: auto; }
-    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
-    .lvl-btn { padding: 10px 4px; margin: 0; font-size: 13px; }
-    .lvl-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+    .overlay { position: absolute; inset: 4px; background: rgba(15, 23, 42, 0.82); border-radius: 12px; display: flex; align-items: center; justify-content: center; z-index: 10; }
+    .modal { background: #fff; padding: 22px; border-radius: 20px; text-align: center; width: 88%; max-width: 460px; max-height: 90%; overflow-y: auto; }
+    .avatars, .skins { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+    .av-btn { padding: 8px; font-size: 20px; background: #f1f5f9; border: 2px solid transparent; border-radius: 12px; width: auto; margin: 0; color: #0f172a; }
+    .av-btn.active { border-color: #2563eb; background: #eff6ff; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -32,16 +33,13 @@
     <h3 style="margin:8px 0;">Score: <span id="score">0</span></h3>
     <small>Ballen: <strong id="balls-left">10</strong> | Oranje: <strong id="orange-left">0</strong></small><br>
     <small>ACE Doel: <strong id="ace-target">10000</strong> <span id="ace-star"></span></small>
-    <hr>
-    <input type="text" id="player-name" placeholder="Jouw naam..." value="Speler 1">
-    <label><input type="checkbox" id="sound-on" checked> Geluidseffecten aan</label>
-    <h4 style="margin:8px 0 4px;">Kies vóór start (max 2)</h4>
+    <hr><h4 style="margin:4px 0;">Kies vóór start (max 2)</h4>
     <label><input type="checkbox" class="pu-select" value="trampoline" checked> Trampoline (3x)</label>
     <label><input type="checkbox" class="pu-select" value="multiball" checked> Multiball</label>
     <label><input type="checkbox" class="pu-select" value="bomb"> Explosie Peg</label>
-    <small style="color:#64748b;">🟢 Groen = Power-up 1 • 🔴 Rood = Power-up 2</small>
     <p id="active-pu" style="font-size:13px; color:#2563eb; font-weight:bold;">Volgende: Geen</p>
-    <button class="alt" onclick="openLevelMenu()">Level Selectie</button>
+    <button class="alt" onclick="openLevelMenu()">🗺️ Open Reiskaart</button>
+    <button class="share" onclick="openVault()">💎 Bal-skins &amp; Kluis</button>
     <button onclick="loadLevel(levelNum)">Level Herstarten</button>
     <hr><h4 style="margin:4px 0;">🏆 Top 5 Scorebord</h4><ul id="leaderboard" class="lb-list"></ul>
     <button class="ghost" onclick="toggleAdmin()">Admin Login</button>
@@ -53,33 +51,49 @@
         <option value="red-circle">Rode Peg (PU 2)</option><option value="blue-rect">Blauw Blok</option>
         <option value="orange-rect">Oranje Blok</option><option value="stone-rect">Steen Blok</option>
       </select>
-      <button class="alt" onclick="exportLevel()">Exporteer Code</button>
-      <button onclick="importLevel()">Laad Code</button><textarea id="level-code" rows="2"></textarea>
+      <input type="text" id="lvl-title" value="Week Challenge"><input type="text" id="lvl-ace" value="15000">
+      <button class="share" id="pub-btn" onclick="publishCloudLevel()">☁️ Publiceer naar Cloud</button>
+      <button class="alt" onclick="exportLevel()">Exporteer JSON</button>
+      <button onclick="importLevel()">Laad JSON</button><textarea id="level-code" rows="2"></textarea>
     </div>
   </div>
 
   <div class="stage">
     <canvas id="game" width="800" height="600"></canvas>
+    <div id="welcome-overlay" class="overlay"><div class="modal">
+      <span class="badge" id="total-stars">⭐ 0 / 90 Sterren Verzameld</span>
+      <h1 style="margin:10px 0 4px;">HotShot: De Reis</h1>
+      <div class="avatars" id="avatar-list"></div>
+      <input type="text" id="player-name" placeholder="Jouw naam..." value="Speler 1">
+      <label><input type="checkbox" id="sound-on" checked> Geluidseffecten aan</label>
+      <button class="alt" id="continue-btn" onclick="startJourney()">Vervolg je Reis</button>
+      <button class="share" onclick="openVault()">💎 Open De Kluis (Bal-skins)</button>
+      <button class="ghost" onclick="openLevelMenu()">Bekijk de Reiskaart</button>
+    </div></div>
+    <div id="vault-overlay" class="overlay hidden"><div class="modal">
+      <h2>💎 De Kluis • Bal-skins</h2><p id="vault-stars" style="color:#64748b; font-size:13px;"></p>
+      <div class="skins" id="skin-list"></div>
+      <button class="alt" onclick="closeModals()">Terug naar Spel</button>
+    </div></div>
     <div id="win-overlay" class="overlay hidden"><div class="modal">
-      <h2 id="win-title">Level Gehaald!</h2>
-      <h1 id="win-score" style="color:#2563eb; font-size:40px; margin:10px 0;">0</h1>
-      <p id="win-sub"></p>
+      <h2 id="win-title">Level Gehaald!</h2><h1 id="win-score" style="color:#2563eb; font-size:40px; margin:10px 0;">0</h1><p id="win-sub"></p>
       <button class="share" id="share-btn" onclick="shareChallenge()">📲 Daag een vriend uit</button>
       <button class="alt" onclick="loadLevel(levelNum + 1)">Volgend Level</button>
-      <button class="ghost" onclick="openLevelMenu()">Naar Level Menu</button>
+      <button class="ghost" onclick="openLevelMenu()">Terug naar Reiskaart</button>
     </div></div>
     <div id="lose-overlay" class="overlay hidden"><div class="modal">
       <h2>Geen ballen meer!</h2><p id="lose-sub"></p>
       <button class="alt" onclick="loadLevel(levelNum)">Opnieuw Proberen</button>
-      <button class="ghost" onclick="openLevelMenu()">Naar Level Menu</button>
+      <button class="ghost" onclick="openLevelMenu()">Terug naar Reiskaart</button>
     </div></div>
-    <div id="menu-overlay" class="overlay hidden"><div class="modal">
-      <h2>Kies een Level</h2><div id="level-grid" class="grid"></div>
+    <div id="menu-overlay" class="overlay hidden"><div class="modal" style="max-width:640px; padding:16px;">
+      <h3 style="margin:0 0 8px;">🗺️ Jouw Reiskaart</h3>
+      <canvas id="map-canvas" width="580" height="360" style="border-radius:12px; cursor:pointer;"></canvas>
       <button class="ghost" onclick="closeModals()">Sluiten</button>
     </div></div>
   </div>
-  <script src="assets.js"></script><script src="sound.js"></script><script src="cloud.js"></script>
-  <script src="state.js"></script><script src="ui.js"></script><script src="levels.js"></script>
-  <script src="physics.js"></script><script src="graphics.js"></script><script src="main.js"></script>
+  <script src="sound.js"></script><script src="cloud.js"></script><script src="state.js"></script>
+  <script src="vault.js"></script><script src="journey.js"></script><script src="ui.js"></script>
+  <script src="levels.js"></script><script src="physics.js"></script><script src="graphics.js"></script><script src="main.js"></script>
 </body>
 </html>
