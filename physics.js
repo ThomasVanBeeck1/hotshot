@@ -79,13 +79,15 @@ function updatePhysics() {
 
 function resolveBallCollisions(b) {
   const pierce = activePowerups.includes("fireball");
-  const hitRadius = pierce ? 48 : b.r; // 48px = breedte van 4 pegs!
   for (let p of pegs) {
     if (pierce && p.hit) continue;
+    const isStone = p.color === "stone";
+    const checkR = (pierce && !isStone) ? 48 : b.r; // Stenen gebruiken altijd de echte bal-straal (b.r)
+
     if (p.shape === "circle") {
       let dx = b.x - p.x, dy = b.y - p.y, dist = Math.hypot(dx, dy);
-      if (dist < hitRadius + p.r) {
-        if (!pierce || p.color === "stone") {
+      if (dist < checkR + p.r) {
+        if (!pierce || isStone) {
           let nx = dx / dist, ny = dy / dist, dot = b.vx * nx + b.vy * ny;
           b.vx = (b.vx - 2 * dot * nx) * 0.9; b.vy = (b.vy - 2 * dot * ny) * 0.9;
           b.x = p.x + nx * (b.r + p.r + 0.5); b.y = p.y + ny * (b.r + p.r + 0.5);
@@ -95,10 +97,10 @@ function resolveBallCollisions(b) {
     } else {
       let cx = Math.max(p.x - p.w / 2, Math.min(b.x, p.x + p.w / 2)), cy = Math.max(p.y - p.h / 2, Math.min(b.y, p.y + p.h / 2));
       let dx = b.x - cx, dy = b.y - cy, dist = Math.hypot(dx, dy);
-      if (dist < hitRadius) {
-        if (!pierce || p.color === "stone") {
-          if (Math.abs(dx) > Math.abs(dy)) { b.vx *= -0.9; b.x += dx > 0 ? (b.r - dist + 0.5) : -(b.r - dist + 0.5); }
-          else { b.vy *= -0.62; b.y = dy < 0 ? p.y - p.h / 2 - b.r - 0.5 : p.y + p.h / 2 + b.r + 0.5; }
+      if (dist < checkR) {
+        if (!pierce || isStone) {
+          if (Math.abs(dx) > Math.abs(dy)) { b.vx = (dx >= 0 ? 1 : -1) * Math.abs(b.vx) * 0.9; b.x = dx >= 0 ? p.x + p.w / 2 + b.r + 0.5 : p.x - p.w / 2 - b.r - 0.5; }
+          else { b.vy = (dy >= 0 ? 1 : -1) * Math.abs(b.vy) * 0.65; b.y = dy >= 0 ? p.y + p.h / 2 + b.r + 0.5 : p.y - p.h / 2 - b.r - 0.5; }
         }
         registerHit(b, p);
       }
