@@ -54,3 +54,15 @@ function toggleAdmin() {
   if (prompt("Admin pincode:") === ADMIN_PIN) { isAdmin = true; box?.classList.remove("hidden"); }
 }
 
+function getBoardMultiplier() {
+  const active = pegs.filter(p => !p.hit && p.color !== "stone").length;
+  const pct = initialPegCount > 0 ? 1 - active / initialPegCount : 0;
+  return pct >= 0.85 ? 5 : pct >= 0.65 ? 3 : pct >= 0.4 ? 2 : pct >= 0.2 ? 1.5 : 1;
+}
+
+function relocatePurplePeg() {
+  pegs.forEach(p => { if (!p.hit && p.color === "purple") p.color = "blue"; });
+  const blues = pegs.filter(p => !p.hit && p.color === "blue");
+  if (blues.length) blues[Math.floor(Math.random() * blues.length)].color = "purple";
+}
+
