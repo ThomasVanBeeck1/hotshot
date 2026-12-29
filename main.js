@@ -1,8 +1,10 @@
-const BG_FILES = ["bg1.jpg", "", ""];
-const BG_IMGS = BG_FILES.map(src => { if (!src) return null; const img = new Image(); img.src = src; return img; });
-
-document.querySelectorAll(".pu-select").forEach(cb => {
-  cb.onchange = () => { if (document.querySelectorAll(".pu-select:checked").length > 2) cb.checked = false; };
+window.BG_FILES = ["weide.jpg", "", ""];
+window.BG_IMGS = window.BG_FILES.map(src => {
+  if (!src) return null;
+  const img = new Image();
+  img.onerror = () => { img.failed = true; };
+  img.src = src;
+  return img;
 });
 
 function updatePointer(clientX, clientY) {
@@ -16,13 +18,13 @@ function placeBrushAt(x, y) {
 }
 
 canvas.addEventListener("mousedown", e => {
-  if (e.button !== 0) return; updatePointer(e.clientX, e.clientY);
-  if (isAdmin && document.getElementById("editor-mode").checked) { isDragging = true; lastDragPos = { ...mouse }; placeBrushAt(mouse.x, mouse.y); }
+  if (e.button !== 0 || !gameStarted) return; updatePointer(e.clientX, e.clientY);
+  if (isAdmin && document.getElementById("editor-mode")?.checked) { isDragging = true; lastDragPos = { ...mouse }; placeBrushAt(mouse.x, mouse.y); }
   else shootBall();
 });
 canvas.addEventListener("mousemove", e => {
   updatePointer(e.clientX, e.clientY);
-  if (isDragging && isAdmin && document.getElementById("editor-mode").checked && Math.hypot(mouse.x - lastDragPos.x, mouse.y - lastDragPos.y) >= 34) {
+  if (isDragging && isAdmin && document.getElementById("editor-mode")?.checked && Math.hypot(mouse.x - lastDragPos.x, mouse.y - lastDragPos.y) >= 34) {
     placeBrushAt(mouse.x, mouse.y); lastDragPos = { ...mouse };
   }
 });
@@ -30,26 +32,21 @@ window.addEventListener("mouseup", () => isDragging = false);
 canvas.addEventListener("touchstart", e => { e.preventDefault(); updatePointer(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
 canvas.addEventListener("touchmove", e => { e.preventDefault(); updatePointer(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
 canvas.addEventListener("touchend", e => { e.preventDefault(); shootBall(); }, { passive: false });
-canvas.addEventListener("contextmenu", e => { e.preventDefault(); if (isAdmin && document.getElementById("editor-mode").checked) pegs = pegs.filter(p => Math.hypot(p.x - mouse.x, p.y - mouse.y) > 22); });
+canvas.addEventListener("contextmenu", e => { e.preventDefault(); if (isAdmin && document.getElementById("editor-mode")?.checked) pegs = pegs.filter(p => Math.hypot(p.x - mouse.x, p.y - mouse.y) > 22); });
 
 function drawHUD() {
-  // 1. Scoremeter links
   const active = pegs.filter(p => !p.hit && p.color !== "stone").length;
   const pct = initialPegCount > 0 ? Math.min(1, Math.max(0, 1 - active / initialPegCount)) : 0;
-  ctx.fillStyle = "rgba(15, 23, 42, 0.12)"; ctx.beginPath(); ctx.roundRect(18, 120, 18, 340, 9); ctx.fill();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.14)"; ctx.beginPath(); ctx.roundRect(18, 120, 18, 340, 9); ctx.fill();
   const grad = ctx.createLinearGradient(0, 460, 0, 120);
   grad.addColorStop(0, "#38bdf8"); grad.addColorStop(0.5, "#f59e0b"); grad.addColorStop(1, "#f43f5e");
   ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(18, 460 - 340 * pct, 18, 340 * pct, 9); ctx.fill();
   ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(`x${getBoardMultiplier()}`, 27, 110);
 
-  // 2. Visuele Ballenkoker rechts
-  ctx.fillStyle = "rgba(15, 23, 42, 0.12)"; ctx.beginPath(); ctx.roundRect(762, 120, 22, 230, 11); ctx.fill();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.14)"; ctx.beginPath(); ctx.roundRect(762, 120, 22, 230, 11); ctx.fill();
   for (let i = 0; i < Math.min(ballsLeft, 10); i++) drawGlossyBall({ x: 773, y: 335 - i * 21, r: 7 });
 
-  // 3. Avatar & naam linksboven
-  ctx.font = "28px sans-serif"; ctx.textAlign = "left"; ctx.fillText(selectedAvatar.icon, 18, 42);
-  ctx.font = "bold 13px sans-serif"; ctx.fillStyle = "#0f172a";
-  ctx.fillText(document.getElementById("player-name").value || "Speler", 54, 34);
+  ctx.font = "28px sans-serif"; ctx.textAlign = "left"; ctx.fillText(selectedAvatar.icon, 20, 82);
 }
 
 function drawAimArrow() {
@@ -67,15 +64,17 @@ function drawAimArrow() {
 function draw() {
   ctx.save();
   if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  const idx = Math.floor((levelNum - 1) / 10) % THEMES.length, bgImg = BG_IMGS[idx];
-  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+  const idx = Math.floor((levelNum - 1) / 10) % THEMES.length;
+  const bgImg = window.BG_IMGS ? window.BG_IMGS[idx] : null;
+  if (bgImg && bgImg.complete && !bgImg.failed && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
   else {
     const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height);
     g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  if (!gameStarted) { ctx.restore(); return; }
   if (timeScale < 1) { ctx.fillStyle = "rgba(251, 146, 60, 0.14)"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   drawHUD();
-  if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode").checked)) drawAimArrow();
+  if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode")?.checked)) drawAimArrow();
 
   drawCannon();
   for (let p of pegs) drawGlossyPeg(p);
@@ -83,19 +82,16 @@ function draw() {
   particles.forEach(pt => { ctx.globalAlpha = pt.life; ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); ctx.fill(); });
   ctx.globalAlpha = 1;
   for (let b of balls) drawGlossyBall(b);
-  popups.forEach(p => { ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.font = p.big ? "bold 18px sans-serif" : "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1; });
+  popups.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.alpha); ctx.font = `900 ${p.size || 14}px 'Segoe UI', sans-serif`; ctx.textAlign = "center";
+    ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3; ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1;
+  });
   ctx.restore();
-if (!gameStarted) { ctx.restore(); return; }
-
 }
 
 function loop() {
-  if (!(isAdmin && document.getElementById("editor-mode").checked)) { updatePhysics(); checkPegCollisions(); }
+  if (gameStarted && !(isAdmin && document.getElementById("editor-mode")?.checked)) { updatePhysics(); checkPegCollisions(); }
   draw(); requestAnimationFrame(loop);
 }
-fetchCloudLevels().then(() => {
-  openWelcome();
-  loop();
-});
-
-
+fetchCloudLevels().then(() => { openWelcome(); loop(); });
