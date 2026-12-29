@@ -1,4 +1,4 @@
-const FEVER_VALUES = [1000, 2000, 25000, 4000, 2000];
+const FEVER_VALUES = [1000, 2000, 3000, 4000, 5000];
 
 function getLaunchParams() {
   const targetY = Math.max(15, mouse.y);
@@ -12,12 +12,12 @@ function shootBall(forcedAngle = null, forcedSpeed = null) {
   ballsLeft--; comboCount = 0;
   playTone(240, "sine", 0.1);
 
-  activePowerup = feverMode ? null : unlockedPowerup;
-  unlockedPowerup = null;
-  if (activePowerup === "trampoline") bucket.trampolineHits = 3;
+  activePowerups = feverMode ? [] : [...unlockedPowerups];
+  unlockedPowerups = [];
+  if (activePowerups.includes("trampoline")) bucket.trampolineHits = 3;
 
   const { angle, speed } = forcedAngle !== null ? { angle: forcedAngle, speed: forcedSpeed } : getLaunchParams();
-  const count = activePowerup === "multiball" ? 2 : 1;
+  const count = activePowerups.includes("multiball") ? 2 : 1;
 
   for (let i = 0; i < count; i++) {
     const spread = (i - (count - 1) / 2) * 0.14;
@@ -47,7 +47,7 @@ function updatePhysics() {
   popups.forEach(p => { p.y += p.vy; p.alpha -= 0.015; }); popups = popups.filter(p => p.alpha > 0);
   particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life -= 0.03; }); particles = particles.filter(p => p.life > 0);
 
-  const SUB_STEPS = 8; // 8 sub-stappen: 100% waterdichte wanden en pegs bij hoge snelheid
+  const SUB_STEPS = 8;
   for (let i = balls.length - 1; i >= 0; i--) {
     let b = balls[i];
     for (let s = 0; s < SUB_STEPS; s++) {
@@ -78,12 +78,13 @@ function updatePhysics() {
 }
 
 function resolveBallCollisions(b) {
-  const pierce = activePowerup === "fireball";
+  const pierce = activePowerups.includes("fireball");
+  const hitRadius = pierce ? 48 : b.r; // 48px = breedte van 4 pegs!
   for (let p of pegs) {
     if (pierce && p.hit) continue;
     if (p.shape === "circle") {
       let dx = b.x - p.x, dy = b.y - p.y, dist = Math.hypot(dx, dy);
-      if (dist < b.r + p.r) {
+      if (dist < hitRadius + p.r) {
         if (!pierce || p.color === "stone") {
           let nx = dx / dist, ny = dy / dist, dot = b.vx * nx + b.vy * ny;
           b.vx = (b.vx - 2 * dot * nx) * 0.9; b.vy = (b.vy - 2 * dot * ny) * 0.9;
@@ -94,7 +95,7 @@ function resolveBallCollisions(b) {
     } else {
       let cx = Math.max(p.x - p.w / 2, Math.min(b.x, p.x + p.w / 2)), cy = Math.max(p.y - p.h / 2, Math.min(b.y, p.y + p.h / 2));
       let dx = b.x - cx, dy = b.y - cy, dist = Math.hypot(dx, dy);
-      if (dist < b.r) {
+      if (dist < hitRadius) {
         if (!pierce || p.color === "stone") {
           if (Math.abs(dx) > Math.abs(dy)) { b.vx *= -0.9; b.x += dx > 0 ? (b.r - dist + 0.5) : -(b.r - dist + 0.5); }
           else { b.vy *= -0.62; b.y = dy < 0 ? p.y - p.h / 2 - b.r - 0.5 : p.y + p.h / 2 + b.r + 0.5; }

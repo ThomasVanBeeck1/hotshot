@@ -42,7 +42,6 @@ function drawGlossyPeg(p) {
     ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(x, y, p.w, p.h, 7); ctx.fill();
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.roundRect(x + 3, y + 2, p.w - 6, p.h * 0.35, 4); ctx.fill();
-    // Gepolijste zilveren metallic rand
     const silver = ctx.createLinearGradient(x, y, x + p.w, y + p.h);
     silver.addColorStop(0, "#f8fafc"); silver.addColorStop(0.5, "#94a3b8"); silver.addColorStop(1, "#e2e8f0");
     ctx.strokeStyle = silver; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.roundRect(x, y, p.w, p.h, 7); ctx.stroke();
@@ -51,8 +50,16 @@ function drawGlossyPeg(p) {
 }
 
 function drawGlossyBall(b) {
-  const isFire = activePowerup === "fireball" && balls.includes(b);
-  const skin = isFire ? { core: "#fff7ed", mid: "#f97316", edge: "#dc2626", trail: "rgba(249,115,22,0.55)" } : activeSkin;
+  const isFire = typeof activePowerups !== "undefined" && activePowerups.includes("fireball") && balls.includes(b);
+  const defaultSkin = { core: "#fde047", mid: "#eab308", edge: "#a16207", trail: "rgba(250,204,21,0.45)" };
+  const baseSkin = typeof activeSkin !== "undefined" ? activeSkin : defaultSkin;
+  const skin = isFire ? { core: "#fff7ed", mid: "#f97316", edge: "#dc2626", trail: "rgba(249,115,22,0.55)" } : baseSkin;
+
+  if (isFire) {
+    ctx.fillStyle = "rgba(249, 115, 22, 0.22)";
+    ctx.beginPath(); ctx.arc(b.x, b.y, 48, 0, Math.PI * 2); ctx.fill();
+  }
+
   if (b.trail && b.trail.length > 1) {
     b.trail.forEach((pt, idx) => {
       const ratio = idx / b.trail.length;
@@ -81,7 +88,6 @@ function draw3DBucket() {
   }
   const x = bucket.x, y = bucket.y, w = bucket.w, h = bucket.h;
   if (bucket.trampolineHits > 0) {
-    // Duidelijke Trampoline met stalen poten, veren & veerkrachtig groen doek
     ctx.strokeStyle = "#475569"; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x - w / 2 + 8, y + 6); ctx.lineTo(x - w / 2, y + h); ctx.moveTo(x + w / 2 - 8, y + 6); ctx.lineTo(x + w / 2, y + h); ctx.stroke();
     ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.ellipse(x, y + 4, w / 2, 8, 0, 0, Math.PI * 2); ctx.fill();

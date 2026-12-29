@@ -36,6 +36,7 @@ function buildPresetLevel(num) {
 function loadLevel(num) {
   closeModals();
   levelNum = num; score = 0; ballsLeft = 10; levelFinished = false; feverMode = false; feverTimer = 0;
+  unlockedPowerups = []; activePowerups = [];
   const theme = getTheme(), cloudLvl = typeof CLOUD_LEVELS !== "undefined" ? CLOUD_LEVELS[num] : null;
   aceTarget = cloudLvl ? cloudLvl.ace_target : (9000 + num * 1800);
 

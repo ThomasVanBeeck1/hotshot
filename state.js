@@ -7,7 +7,7 @@ let levelFinished = false, feverMode = false, feverTimer = 0;
 let score = 0, levelNum = 1, aceTarget = 10000, ballsLeft = 10, initialPegCount = 1, gravity = 0.38, comboCount = 0;
 let balls = [], pegs = [], popups = [], particles = [], mouse = { x: 400, y: 300 };
 let bucket = { x: 400, y: 555, w: 115, h: 36, angle: 0, trampolineHits: 0 };
-let unlockedPowerup = null, activePowerup = null;
+let unlockedPowerups = [], activePowerups = [];
 
 const THEMES = [
   { name: "Zonnige Weide", bgTop: "#e0f2fe", bgBot: "#fef9c3", style: "classic" },
@@ -61,7 +61,7 @@ function registerHit(ball, peg) {
     const comboMult = 1 + (comboCount - 1) * 0.25;
     const base = peg.color === "orange" ? 500 : peg.color === "purple" ? 2000 : 100;
     let pts = Math.round(base * getBoardMultiplier() * comboMult);
-    spawnParticles(peg.x, peg.y, activePowerup === "fireball" ? "#f97316" : COLORS[peg.color], isCleanBank ? 26 : 12);
+    spawnParticles(peg.x, peg.y, activePowerups.includes("fireball") ? "#f97316" : COLORS[peg.color], isCleanBank ? 26 : 12);
 
     if (isCleanBank) {
       const bonus = peg.color === "orange" ? 5000 : peg.color === "purple" ? 20000 : 1000;
@@ -70,16 +70,19 @@ function registerHit(ball, peg) {
       pts += 2500; addPopup(peg.x, peg.y - 24, "LONG SHOT! +2500", "#8b5cf6", 5000); playBankshotSound();
     } else playPegSound(comboCount, peg.color === "orange");
 
-    const comboLabel = comboCount >= 2 ? ` (${comboCount}x)` : "";
-    addPopup(peg.x, peg.y, `+${pts.toLocaleString("nl-NL")}${comboLabel}`, pts >= 2000 ? "#d97706" : "#0f172a", pts);
+    const bigCombo = comboCount >= 5 && comboCount % 5 === 0 ? ` 🔥 ${comboCount}x!` : "";
+    addPopup(peg.x, peg.y, `+${pts.toLocaleString("nl-NL")}${bigCombo}`, bigCombo ? "#f43f5e" : (pts >= 2000 ? "#d97706" : "#0f172a"), bigCombo ? pts * 2 : pts);
 
     if (peg.color === "green" || peg.color === "red") {
-      unlockedPowerup = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
-      if (unlockedPowerup) addPopup(peg.x, peg.y - 26, `⚡ ${unlockedPowerup.toUpperCase()}!`, "#10b981", 9000);
+      const pu = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
+      if (pu && !unlockedPowerups.includes(pu)) {
+        unlockedPowerups.push(pu);
+        addPopup(peg.x, peg.y - 26, `⚡ ${pu.toUpperCase()}!`, "#10b981", 9000);
+      }
     }
-    if (activePowerup === "bomb") {
+    if (activePowerups.includes("bomb")) {
       shakeTime = 12;
-      pegs.forEach(p => { if (!p.hit && p.color !== "stone" && Math.hypot(p.x - peg.x, p.y - peg.y) < 80) { p.hit = true; p.fadeTimer = 60; } });
+      pegs.forEach(p => { if (!p.hit && p.color !== "stone" && Math.hypot(p.x - peg.x, p.y - peg.y) < 85) { p.hit = true; p.fadeTimer = 60; } });
     }
     score += pts;
   }
