@@ -30,14 +30,13 @@ function buildPresetLevel(num) {
 function loadLevel(num) {
   closeModals();
   levelNum = num; score = 0; ballsLeft = 10; levelFinished = false;
-  document.querySelectorAll(".pu-select").forEach(cb => cb.disabled = false);
-  const theme = getTheme(), cloudLvl = CLOUD_LEVELS[num];
+  const theme = getTheme(), cloudLvl = typeof CLOUD_LEVELS !== "undefined" ? CLOUD_LEVELS[num] : null;
   aceTarget = cloudLvl ? cloudLvl.ace_target : (8000 + num * 1500);
 
   const hudLvl = document.getElementById("hud-lvl");
   if (hudLvl) hudLvl.innerText = `Lvl ${levelNum} • ${cloudLvl ? cloudLvl.title : theme.name}`;
-  document.getElementById("ace-target").innerText = aceTarget;
-  document.getElementById("balls-left").innerText = ballsLeft;
+  if (document.getElementById("ace-target")) document.getElementById("ace-target").innerText = aceTarget;
+  if (document.getElementById("balls-left")) document.getElementById("balls-left").innerText = ballsLeft;
   if (document.getElementById("lvl-title")) document.getElementById("lvl-title").value = cloudLvl ? cloudLvl.title : `Level ${num}`;
   if (document.getElementById("lvl-ace")) document.getElementById("lvl-ace").value = aceTarget;
   updateHighscoreUI(); popups = []; particles = [];
@@ -58,19 +57,20 @@ function loadLevel(num) {
 function checkLevelStatus() {
   if (levelFinished) return;
   const orangeLeft = pegs.filter(p => p.color === "orange" && !p.hit).length;
-  document.getElementById("orange-left").innerText = orangeLeft;
+  if (document.getElementById("orange-left")) document.getElementById("orange-left").innerText = orangeLeft;
   if (balls.length > 0 || initialPegCount === 0) return;
 
   if (orangeLeft === 0) {
-    levelFinished = true; score += ballsLeft * 1000; document.getElementById("score").innerText = score;
+    levelFinished = true; score += ballsLeft * 1000;
+    if (document.getElementById("score")) document.getElementById("score").innerText = score;
     const isAce = score >= aceTarget;
     saveHighscore(levelNum, score, isAce); playWinSound(isAce); showWinPopup(score, isAce);
   } else if (ballsLeft <= 0) { levelFinished = true; showLosePopup(orangeLeft); }
 }
 
-function exportLevel() { if (isAdmin) document.getElementById("level-code").value = JSON.stringify(pegs); }
+function exportLevel() { if (isAdmin && document.getElementById("level-code")) document.getElementById("level-code").value = JSON.stringify(pegs); }
 function importLevel() {
-  if (!isAdmin) return;
+  if (!isAdmin || !document.getElementById("level-code")) return;
   try { pegs = JSON.parse(document.getElementById("level-code").value); score = 0; ballsLeft = 10; levelFinished = false; initialPegCount = pegs.filter(p => p.color !== "stone").length; checkLevelStatus(); }
   catch (e) { addPopup(400, 300, "Ongeldige code!", "#e11d48", true); }
 }
