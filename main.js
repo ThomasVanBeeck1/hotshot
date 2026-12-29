@@ -74,6 +74,18 @@ function draw() {
   ctx.restore();
 }
 
+  const themeIdx = Math.floor((levelNum - 1) / 10) % THEMES.length;
+  const bgImg = THEME_IMAGES[themeIdx];
+
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+  } else {
+    const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+
 function loop() {
   if (!(isAdmin && document.getElementById("editor-mode").checked)) { updatePhysics(); checkPegCollisions(); }
   draw(); requestAnimationFrame(loop);

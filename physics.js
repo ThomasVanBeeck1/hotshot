@@ -65,7 +65,9 @@ function updatePhysics() {
   }
   if (hadBalls && balls.length === 0) {
     relocatePurplePeg(); // Nieuwe paarse peg verschijnt pas als volgende bal klaarstaat
-    checkLevelStatus();
+      }
+  if (balls.length === 0) {
+    checkLevelStatus();    
   }
   document.getElementById("score").innerText = score;
 }

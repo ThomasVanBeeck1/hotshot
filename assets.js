@@ -1,5 +1,5 @@
 const IMAGE_SOURCES = {
-  background: "", // Bijv. "weide.jpg"
+  background: "weide.jpg", // Bijv. "weide.jpg"
   ball: "",       // Bijv. "gouden_bal.png"
   bucket: "",     // Bijv. "emmer.png"
   pegOrange: ""   // Bijv. "zon_peg.png"
