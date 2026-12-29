@@ -2,10 +2,11 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
 const ADMIN_PIN = "1234";
-let isAdmin = false, isDragging = false, lastDragPos = null, shakeTime = 0, timeScale = 1, levelFinished = false;
-let score = 0, levelNum = 1, aceTarget = 10000, ballsLeft = 10, initialPegCount = 1, gravity = 0.35, comboCount = 0;
+let isAdmin = false, isDragging = false, lastDragPos = null, shakeTime = 0, timeScale = 1;
+let levelFinished = false, feverMode = false, feverTimer = 0;
+let score = 0, levelNum = 1, aceTarget = 10000, ballsLeft = 10, initialPegCount = 1, gravity = 0.38, comboCount = 0;
 let balls = [], pegs = [], popups = [], particles = [], mouse = { x: 400, y: 300 };
-let bucket = { x: 400, y: 555, w: 110, h: 36, angle: 0, trampolineHits: 0 };
+let bucket = { x: 400, y: 555, w: 115, h: 36, angle: 0, trampolineHits: 0 };
 let unlockedPowerup = null, activePowerup = null;
 
 const THEMES = [
@@ -41,7 +42,7 @@ function addPopup(x, y, text, color, ptsValue = 100) {
 
 function spawnParticles(x, y, color, count = 12) {
   for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 4;
+    const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 4.5;
     particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, life: 1.0 });
   }
 }
@@ -50,7 +51,7 @@ function saveHighscore(lvl, newScore, isAce) { submitScoreToCloud(lvl, newScore,
 function updateHighscoreUI() { renderLeaderboard(levelNum); }
 
 function registerHit(ball, peg) {
-  if (peg.color === "stone") { playTone(140, "square", 0.08); spawnParticles(ball.x, ball.y, "#94a3b8", 5); return; }
+  if (peg.color === "stone") { playTone(140, "square", 0.08); spawnParticles(ball.x, ball.y, "#cbd5e1", 6); return; }
   const isCleanBank = !ball.hasHitPeg && ball.wallBounces > 0;
   const isLongShot = ball.lastHitPos && Math.hypot(peg.x - ball.lastHitPos.x, peg.y - ball.lastHitPos.y) >= canvas.width * 0.6;
   ball.hasHitPeg = true; ball.lastHitPos = { x: peg.x, y: peg.y };
@@ -60,7 +61,7 @@ function registerHit(ball, peg) {
     const comboMult = 1 + (comboCount - 1) * 0.25;
     const base = peg.color === "orange" ? 500 : peg.color === "purple" ? 2000 : 100;
     let pts = Math.round(base * getBoardMultiplier() * comboMult);
-    spawnParticles(peg.x, peg.y, COLORS[peg.color], isCleanBank ? 26 : 12);
+    spawnParticles(peg.x, peg.y, activePowerup === "fireball" ? "#f97316" : COLORS[peg.color], isCleanBank ? 26 : 12);
 
     if (isCleanBank) {
       const bonus = peg.color === "orange" ? 5000 : peg.color === "purple" ? 20000 : 1000;
@@ -69,16 +70,16 @@ function registerHit(ball, peg) {
       pts += 2500; addPopup(peg.x, peg.y - 24, "LONG SHOT! +2500", "#8b5cf6", 5000); playBankshotSound();
     } else playPegSound(comboCount, peg.color === "orange");
 
-    const comboLabel = comboCount >= 2 ? ` (${comboCount}x COMBO)` : "";
+    const comboLabel = comboCount >= 2 ? ` (${comboCount}x)` : "";
     addPopup(peg.x, peg.y, `+${pts.toLocaleString("nl-NL")}${comboLabel}`, pts >= 2000 ? "#d97706" : "#0f172a", pts);
 
     if (peg.color === "green" || peg.color === "red") {
       unlockedPowerup = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
-      if (unlockedPowerup) addPopup(peg.x, peg.y - 26, `POWER-UP: ${unlockedPowerup.toUpperCase()}!`, "#10b981", 8000);
+      if (unlockedPowerup) addPopup(peg.x, peg.y - 26, `⚡ ${unlockedPowerup.toUpperCase()}!`, "#10b981", 9000);
     }
     if (activePowerup === "bomb") {
       shakeTime = 12;
-      pegs.forEach(p => { if (!p.hit && p.color !== "stone" && Math.hypot(p.x - peg.x, p.y - peg.y) < 75) { p.hit = true; p.fadeTimer = 60; } });
+      pegs.forEach(p => { if (!p.hit && p.color !== "stone" && Math.hypot(p.x - peg.x, p.y - peg.y) < 80) { p.hit = true; p.fadeTimer = 60; } });
     }
     score += pts;
   }

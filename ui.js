@@ -1,9 +1,10 @@
 const POWERUP_LIST = [
+  { id: "fireball", icon: "🔥", name: "Vuurbal (Dwars door!)" },
   { id: "trampoline", icon: "🟢", name: "Trampoline (3x)" },
   { id: "multiball", icon: "⚡", name: "Multiball" },
   { id: "bomb", icon: "💥", name: "Explosie Peg" }
 ];
-let chosenPowerups = ["trampoline", "multiball"];
+let chosenPowerups = ["fireball", "trampoline"];
 let pendingLevelNum = 1;
 
 function closeModals() {
@@ -30,6 +31,7 @@ function openPrepModal(lvl) {
   document.getElementById("prep-title").innerText = `Level ${lvl} • ${cloudLvl ? cloudLvl.title : theme.name}`;
   document.getElementById("prep-sub").innerText = `ACE Doelscore: ${(cloudLvl ? cloudLvl.ace_target : 8000 + lvl * 1500).toLocaleString("nl-NL")}`;
   renderPowerupCards();
+  renderLeaderboard(lvl);
   document.getElementById("prep-overlay").classList.remove("hidden");
 }
 
@@ -40,7 +42,7 @@ function renderPowerupCards() {
     const idx = chosenPowerups.indexOf(pu.id);
     const btn = document.createElement("button");
     btn.className = "card-btn" + (idx !== -1 ? " active" : "");
-    const tag = idx === 0 ? "🟢 Slot 1" : idx === 1 ? "🔴 Slot 2" : "Kies";
+    const tag = idx === 0 ? "🟢 Groene Peg" : idx === 1 ? "🔴 Rode Peg" : "Kies";
     btn.innerHTML = `<div>${pu.icon} ${pu.name}</div><small style="color:#2563eb;">${tag}</small>`;
     btn.onclick = () => {
       if (idx !== -1) chosenPowerups.splice(idx, 1);

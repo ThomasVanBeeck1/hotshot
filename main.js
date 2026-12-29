@@ -75,6 +75,16 @@ function draw() {
   if (timeScale < 1) { ctx.fillStyle = "rgba(251, 146, 60, 0.14)"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   drawHUD();
   if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode")?.checked)) drawAimArrow();
+    // 4. Duidelijke Power-up Medaillons (Groen & Rood)
+  const icons = { fireball: "🔥", trampoline: "🟢", multiball: "⚡", bomb: "💥" };
+  [chosenPowerups[0], chosenPowerups[1]].forEach((puId, i) => {
+    const mx = 310 + i * 180, my = 72, isReady = activePowerup === puId || unlockedPowerup === puId;
+    ctx.fillStyle = isReady ? "#fef08a" : "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.arc(mx, my, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = i === 0 ? "#22c55e" : "#f43f5e"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(icons[puId] || "?", mx, my + 6);
+  });
+
 
   drawCannon();
   for (let p of pegs) drawGlossyPeg(p);

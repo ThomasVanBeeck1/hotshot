@@ -1,15 +1,9 @@
-const AVATARS = [
-  { icon: "🦊", title: "Nova" },
-  { icon: "🦁", title: "Leo" },
-  { icon: "🦉", title: "Mira" },
-  { icon: "🤖", title: "Zed" }
-];
+const AVATARS = [{ icon: "🦊", title: "Nova" }, { icon: "🦁", title: "Leo" }, { icon: "🦉", title: "Mira" }, { icon: "🤖", title: "Zed" }];
 let selectedAvatar = JSON.parse(localStorage.getItem("hotshot_profile") || "null") || AVATARS[0];
-let gameStarted = false;
+let gameStarted = false, hoveredNode = null;
 
 function openWelcome() {
-  gameStarted = false;
-  closeModals();
+  gameStarted = false; closeModals();
   document.getElementById("game-hud").classList.add("hidden");
   document.getElementById("welcome-overlay").classList.remove("hidden");
   initWelcomeScreen();
@@ -19,15 +13,12 @@ function initWelcomeScreen() {
   const scores = JSON.parse(localStorage.getItem("hotshot_scores") || "{}");
   const savedName = localStorage.getItem("hotshot_name");
   if (savedName) document.getElementById("player-name").value = savedName;
-
-  const stars = getEarnedStars();
   const nextLvl = Math.min(30, Math.max(1, ...Object.keys(scores).map(Number)) + (Object.keys(scores).length ? 1 : 0));
-  document.getElementById("total-stars").innerText = `⭐ ${stars} / 90 Sterren Verzameld`;
+  document.getElementById("total-stars").innerText = `⭐ ${getEarnedStars()} / 90 Sterren Verzameld`;
   document.getElementById("continue-btn").innerText = `🚀 Vervolg je Reis (Level ${nextLvl})`;
   document.getElementById("continue-btn").dataset.lvl = nextLvl;
 
-  const box = document.getElementById("avatar-list");
-  box.innerHTML = "";
+  const box = document.getElementById("avatar-list"); box.innerHTML = "";
   AVATARS.forEach(av => {
     const b = document.createElement("button");
     b.className = "card-btn" + (av.icon === selectedAvatar.icon ? " active" : "");
@@ -40,8 +31,7 @@ function initWelcomeScreen() {
 function startJourney() {
   localStorage.setItem("hotshot_name", document.getElementById("player-name").value || "Speler 1");
   const urlLvl = Number(new URLSearchParams(window.location.search).get("lvl"));
-  const nextLvl = urlLvl || Number(document.getElementById("continue-btn").dataset.lvl) || 1;
-  openPrepModal(nextLvl);
+  openPrepModal(urlLvl || Number(document.getElementById("continue-btn").dataset.lvl) || 1);
 }
 
 function drawJourneyMap() {
@@ -56,16 +46,9 @@ function drawJourneyMap() {
     { y: 0,   h: 200, c1: "#bae6fd", c2: "#7dd3fc", label: "🌊 Koraalrif (Lvl 21-30)" }
   ];
   zones.forEach(z => {
-    const g = mctx.createLinearGradient(0, z.y, 0, z.y + z.h);
-    g.addColorStop(0, z.c1); g.addColorStop(1, z.c2);
+    const g = mctx.createLinearGradient(0, z.y, 0, z.y + z.h); g.addColorStop(0, z.c1); g.addColorStop(1, z.c2);
     mctx.fillStyle = g; mctx.fillRect(0, z.y, mc.width, z.h);
-    mctx.fillStyle = "rgba(15, 23, 42, 0.35)"; mctx.font = "bold 13px sans-serif"; mctx.textAlign = "right";
-    mctx.fillText(z.label, mc.width - 18, z.y + 24);
-  });
-
-  mctx.fillStyle = "rgba(255,255,255,0.45)";
-  [[120, 60], [420, 45], [640, 230], [180, 440]].forEach(([cx, cy]) => {
-    mctx.beginPath(); mctx.arc(cx, cy, 24, 0, Math.PI * 2); mctx.arc(cx + 22, cy + 4, 18, 0, Math.PI * 2); mctx.fill();
+    mctx.fillStyle = "rgba(15, 23, 42, 0.4)"; mctx.font = "bold 13px sans-serif"; mctx.textAlign = "right"; mctx.fillText(z.label, mc.width - 18, z.y + 24);
   });
 
   const nodes = [];
@@ -79,19 +62,30 @@ function drawJourneyMap() {
   mctx.strokeStyle = "#f59e0b"; mctx.lineWidth = 4; mctx.setLineDash([8, 8]); mctx.stroke(); mctx.setLineDash([]);
 
   nodes.forEach(n => {
-    const unlocked = n.lvl <= maxUnlocked || isAdmin, info = scores[n.lvl];
+    const unlocked = n.lvl <= maxUnlocked || isAdmin, info = scores[n.lvl], isHover = hoveredNode?.lvl === n.lvl;
     mctx.fillStyle = info?.ace ? "#f59e0b" : info ? "#10b981" : unlocked ? "#2563eb" : "#94a3b8";
-    mctx.beginPath(); mctx.arc(n.x, n.y, 21, 0, Math.PI * 2); mctx.fill();
+    mctx.beginPath(); mctx.arc(n.x, n.y, isHover ? 25 : 21, 0, Math.PI * 2); mctx.fill();
     mctx.strokeStyle = "#fff"; mctx.lineWidth = 3; mctx.stroke();
-    mctx.fillStyle = "#fff"; mctx.font = "bold 13px sans-serif"; mctx.textAlign = "center";
-    mctx.fillText(unlocked ? n.lvl : "🔒", n.x, n.y + 5);
-    if (info) { mctx.font = "11px sans-serif"; mctx.fillText(info.ace ? "⭐⭐⭐" : "⭐⭐☆", n.x, n.y + 34); }
-    if (n.lvl === maxUnlocked) { mctx.font = "26px sans-serif"; mctx.fillText(selectedAvatar.icon, n.x, n.y - 24); }
+    mctx.fillStyle = "#fff"; mctx.font = "bold 13px sans-serif"; mctx.textAlign = "center"; mctx.fillText(unlocked ? n.lvl : "🔒", n.x, n.y + 5);
+    if (info) { mctx.font = "11px sans-serif"; mctx.fillText(info.ace ? "⭐⭐⭐" : "⭐⭐☆", n.x, n.y + 35); }
+    if (n.lvl === maxUnlocked) { mctx.font = "26px sans-serif"; mctx.fillText(selectedAvatar.icon, n.x, n.y - 25); }
   });
 
-  mc.onclick = e => {
+  if (hoveredNode) {
+    const cl = typeof CLOUD_LEVELS !== "undefined" ? CLOUD_LEVELS[hoveredNode.lvl] : null;
+    const sc = scores[hoveredNode.lvl];
+    const bx = Math.min(590, Math.max(20, hoveredNode.x - 95)), by = Math.max(55, hoveredNode.y - 82);
+    mctx.fillStyle = "rgba(15, 23, 42, 0.9)"; mctx.beginPath(); mctx.roundRect(bx, by, 190, 52, 10); mctx.fill();
+    mctx.fillStyle = "#fff"; mctx.font = "bold 12px sans-serif"; mctx.textAlign = "left";
+    mctx.fillText(`Level ${hoveredNode.lvl}: ${cl ? cl.title : THEMES[Math.floor((hoveredNode.lvl - 1) / 10) % 3].name}`, bx + 10, by + 20);
+    mctx.fillStyle = "#fde047"; mctx.font = "11px sans-serif";
+    mctx.fillText(sc ? `Record: ${sc.score.toLocaleString("nl-NL")} ${sc.ace ? "⭐" : ""}` : `ACE Doel: ${(8000 + hoveredNode.lvl * 1500).toLocaleString("nl-NL")}`, bx + 10, by + 38);
+  }
+
+  mc.onmousemove = e => {
     const r = mc.getBoundingClientRect(), mx = (e.clientX - r.left) * (mc.width / r.width), my = (e.clientY - r.top) * (mc.height / r.height);
-    const hit = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 25 && (n.lvl <= maxUnlocked || isAdmin));
-    if (hit) openPrepModal(hit.lvl);
+    const prev = hoveredNode; hoveredNode = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 25) || null;
+    if (prev?.lvl !== hoveredNode?.lvl) drawJourneyMap();
   };
+  mc.onclick = () => { if (hoveredNode && (hoveredNode.lvl <= maxUnlocked || isAdmin)) openPrepModal(hoveredNode.lvl); };
 }
