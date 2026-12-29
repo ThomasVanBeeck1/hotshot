@@ -24,23 +24,31 @@ function drawGlossyPeg(p) {
   const pal = PALETTE[p.color] || PALETTE.blue;
   ctx.save();
   ctx.globalAlpha = p.hit ? Math.max(0, (p.fadeTimer ?? 60) / 60) : 1;
-  ctx.shadowColor = p.hit ? pal.glow : "rgba(15, 23, 42, 0.25)";
-  ctx.shadowBlur = p.hit ? 16 : 6; ctx.shadowOffsetY = p.hit ? 0 : 3;
+  ctx.shadowColor = p.hit ? pal.glow : "rgba(15, 23, 42, 0.3)";
+  ctx.shadowBlur = p.hit ? 18 : 7; ctx.shadowOffsetY = p.hit ? 0 : 4;
 
   if (p.shape === "circle") {
+    ctx.fillStyle = p.color === "orange" || p.color === "purple" ? "#fde047" : "#e2e8f0";
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1.5, 0, Math.PI * 2); ctx.fill();
+
     const grad = ctx.createRadialGradient(p.x - p.r * 0.35, p.y - p.r * 0.35, 1, p.x, p.y, p.r);
     grad.addColorStop(0, p.hit ? "#ffffff" : pal.light);
     grad.addColorStop(0.55, p.hit ? pal.light : pal.main); grad.addColorStop(1, pal.dark);
-    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-    ctx.beginPath(); ctx.ellipse(p.x - p.r * 0.32, p.y - p.r * 0.32, p.r * 0.32, p.r * 0.18, -0.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x, p.y, p.r - 0.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.beginPath(); ctx.ellipse(p.x - p.r * 0.32, p.y - p.r * 0.32, p.r * 0.32, p.r * 0.16, -0.7, 0, Math.PI * 2); ctx.fill();
   } else {
     const x = p.x - p.w / 2, y = p.y - p.h / 2;
     const grad = ctx.createLinearGradient(x, y, x, y + p.h);
-    grad.addColorStop(0, p.hit ? "#ffffff" : pal.light); grad.addColorStop(0.45, p.hit ? pal.light : pal.main); grad.addColorStop(1, pal.dark);
-    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(x, y, p.w, p.h, 6); ctx.fill();
-    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-    ctx.beginPath(); ctx.roundRect(x + 2, y + 2, p.w - 4, p.h * 0.38, 4); ctx.fill();
+    grad.addColorStop(0, p.hit ? "#ffffff" : pal.light); grad.addColorStop(0.5, p.hit ? pal.light : pal.main); grad.addColorStop(1, pal.dark);
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(x, y, p.w, p.h, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = p.color === "orange" ? "#fef08a" : "rgba(255,255,255,0.65)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x + 1, y + 1, p.w - 2, p.h - 2, 6); ctx.stroke();
   }
   ctx.restore();
 }

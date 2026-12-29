@@ -34,7 +34,11 @@ function relocatePurplePeg() {
   if (blues.length) blues[Math.floor(Math.random() * blues.length)].color = "purple";
 }
 
-function addPopup(x, y, text, color, big = false) { popups.push({ x, y, text, color, big, alpha: 1.0, vy: big ? -0.8 : -1.2 }); }
+function addPopup(x, y, text, color, ptsValue = 100) {
+  const size = Math.min(30, Math.max(13, Math.round(12 + Math.log10(Math.max(10, ptsValue)) * 3.8)));
+  popups.push({ x, y, text, color, size, alpha: 1.0, vy: size > 20 ? -0.7 : -1.2 });
+}
+
 function spawnParticles(x, y, color, count = 12) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 4;
@@ -53,21 +57,24 @@ function registerHit(ball, peg) {
 
   if (!peg.hit) {
     peg.hit = true; peg.fadeTimer = 60; comboCount++;
+    const comboMult = 1 + (comboCount - 1) * 0.25;
     const base = peg.color === "orange" ? 500 : peg.color === "purple" ? 2000 : 100;
-    let pts = Math.round(base * getBoardMultiplier());
-    spawnParticles(peg.x, peg.y, COLORS[peg.color], isCleanBank ? 24 : 10);
+    let pts = Math.round(base * getBoardMultiplier() * comboMult);
+    spawnParticles(peg.x, peg.y, COLORS[peg.color], isCleanBank ? 26 : 12);
 
     if (isCleanBank) {
       const bonus = peg.color === "orange" ? 5000 : peg.color === "purple" ? 20000 : 1000;
-      pts += bonus; shakeTime = 14; addPopup(peg.x, peg.y - 24, `BANKSHOT! +${bonus}`, "#f43f5e", true); playBankshotSound();
+      pts += bonus; shakeTime = 14; addPopup(peg.x, peg.y - 26, `BANKSHOT! +${bonus}`, "#f43f5e", bonus); playBankshotSound();
     } else if (isLongShot) {
-      pts += 2500; addPopup(peg.x, peg.y - 22, "LONG SHOT! +2500", "#8b5cf6", true); playBankshotSound();
+      pts += 2500; addPopup(peg.x, peg.y - 24, "LONG SHOT! +2500", "#8b5cf6", 5000); playBankshotSound();
     } else playPegSound(comboCount, peg.color === "orange");
 
-    addPopup(peg.x, peg.y, `+${pts}`, "#0f172a", false);
+    const comboLabel = comboCount >= 2 ? ` (${comboCount}x COMBO)` : "";
+    addPopup(peg.x, peg.y, `+${pts.toLocaleString("nl-NL")}${comboLabel}`, pts >= 2000 ? "#d97706" : "#0f172a", pts);
+
     if (peg.color === "green" || peg.color === "red") {
       unlockedPowerup = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
-      if (unlockedPowerup) addPopup(peg.x, peg.y - 24, `POWER-UP: ${unlockedPowerup.toUpperCase()}!`, "#10b981", true);
+      if (unlockedPowerup) addPopup(peg.x, peg.y - 26, `POWER-UP: ${unlockedPowerup.toUpperCase()}!`, "#10b981", 8000);
     }
     if (activePowerup === "bomb") {
       shakeTime = 12;

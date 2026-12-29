@@ -37,24 +37,30 @@ function updatePhysics() {
 
   pegs.forEach(p => { if (p.hit) p.fadeTimer = (p.fadeTimer ?? 60) - 1; });
   pegs = pegs.filter(p => !p.hit || p.fadeTimer > 0);
-  popups.forEach(p => { p.y += p.vy; p.alpha -= 0.016; }); popups = popups.filter(p => p.alpha > 0);
+  popups.forEach(p => { p.y += p.vy; p.alpha -= 0.015; }); popups = popups.filter(p => p.alpha > 0);
   particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.03; }); particles = particles.filter(p => p.life > 0);
 
+  const SUB_STEPS = 4;
   for (let i = balls.length - 1; i >= 0; i--) {
     let b = balls[i];
-    b.vy += gravity * timeScale; b.x += b.vx * timeScale; b.y += b.vy * timeScale;
+    for (let s = 0; s < SUB_STEPS; s++) {
+      b.vy += (gravity * timeScale) / SUB_STEPS;
+      b.x += (b.vx * timeScale) / SUB_STEPS;
+      b.y += (b.vy * timeScale) / SUB_STEPS;
+      if (b.x - b.r < 0 || b.x + b.r > canvas.width) {
+        b.x = b.x - b.r < 0 ? b.r : canvas.width - b.r;
+        b.vx *= -0.85;
+        if (!b.hasHitPeg) b.wallBounces++;
+        playTone(180, "square", 0.06);
+      }
+      resolveBallCollisions(b);
+    }
     b.trail = b.trail || []; b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 12) b.trail.shift();
 
-    if (b.x - b.r < 0 || b.x + b.r > canvas.width) {
-      b.x = b.x - b.r < 0 ? b.r : canvas.width - b.r;
-      b.vx *= -0.85;
-      if (!b.hasHitPeg) b.wallBounces++;
-      playTone(180, "square", 0.06);
-    }
     if (b.y + b.r >= bucket.y && b.y - b.r <= bucket.y + bucket.h &&
         b.x >= bucket.x - bucket.w / 2 && b.x <= bucket.x + bucket.w / 2 && b.vy > 0) {
       if (bucket.trampolineHits > 0) { b.vy = -Math.abs(b.vy) * 1.05; bucket.trampolineHits--; playTone(300, "triangle", 0.12); }
-      else { ballsLeft++; addPopup(bucket.x, bucket.y - 10, "+1 BAL!", "#10b981", true); playBucketSound(); balls.splice(i, 1); continue; }
+      else { ballsLeft++; addPopup(bucket.x, bucket.y - 10, "+1 BAL!", "#10b981", 10000); playBucketSound(); balls.splice(i, 1); continue; }
     }
     if (b.y - b.r > canvas.height) balls.splice(i, 1);
   }
@@ -64,27 +70,26 @@ function updatePhysics() {
   if (scoreEl) scoreEl.innerText = score.toLocaleString("nl-NL");
 }
 
-function checkPegCollisions() {
-  for (let b of balls) {
-    for (let p of pegs) {
-      if (p.shape === "circle") {
-        let dx = b.x - p.x, dy = b.y - p.y, dist = Math.hypot(dx, dy);
-        if (dist < b.r + p.r) {
-          let nx = dx / dist, ny = dy / dist, dot = b.vx * nx + b.vy * ny;
-          b.vx = (b.vx - 2 * dot * nx) * 0.85; b.vy = (b.vy - 2 * dot * ny) * 0.85;
-          b.x = p.x + nx * (b.r + p.r); b.y = p.y + ny * (b.r + p.r);
-          registerHit(b, p);
-        }
-      } else {
-        let cx = Math.max(p.x - p.w / 2, Math.min(b.x, p.x + p.w / 2));
-        let cy = Math.max(p.y - p.h / 2, Math.min(b.y, p.y + p.h / 2));
-        let dx = b.x - cx, dy = b.y - cy;
-        if (Math.hypot(dx, dy) < b.r) {
-          if (Math.abs(dx) > Math.abs(dy)) b.vx *= -0.85;
-          else { b.vy *= -0.55; b.y = dy < 0 ? p.y - p.h / 2 - b.r : p.y + p.h / 2 + b.r; }
-          registerHit(b, p);
-        }
+function resolveBallCollisions(b) {
+  for (let p of pegs) {
+    if (p.shape === "circle") {
+      let dx = b.x - p.x, dy = b.y - p.y, dist = Math.hypot(dx, dy);
+      if (dist < b.r + p.r) {
+        let nx = dx / dist, ny = dy / dist, dot = b.vx * nx + b.vy * ny;
+        b.vx = (b.vx - 2 * dot * nx) * 0.85; b.vy = (b.vy - 2 * dot * ny) * 0.85;
+        b.x = p.x + nx * (b.r + p.r); b.y = p.y + ny * (b.r + p.r);
+        registerHit(b, p);
+      }
+    } else {
+      let cx = Math.max(p.x - p.w / 2, Math.min(b.x, p.x + p.w / 2));
+      let cy = Math.max(p.y - p.h / 2, Math.min(b.y, p.y + p.h / 2));
+      let dx = b.x - cx, dy = b.y - cy, dist = Math.hypot(dx, dy);
+      if (dist < b.r) {
+        if (Math.abs(dx) > Math.abs(dy)) { b.vx *= -0.85; b.x += dx > 0 ? (b.r - dist) : -(b.r - dist); }
+        else { b.vy *= -0.55; b.y = dy < 0 ? p.y - p.h / 2 - b.r : p.y + p.h / 2 + b.r; }
+        registerHit(b, p);
       }
     }
   }
 }
+function checkPegCollisions() {}
