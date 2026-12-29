@@ -68,7 +68,10 @@ function registerHit(ball, peg) {
     } else playPegSound(comboCount, peg.color === "orange");
 
     addPopup(peg.x, peg.y, `+${pts}`, "#0f172a", false);
-    if (peg.color === "green" || peg.color === "red") {
+        if (peg.color === "green" || peg.color === "red") {
+      unlockedPowerup = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
+    }
+ {
       const sel = [...document.querySelectorAll(".pu-select:checked")].map(el => el.value);
       unlockedPowerup = peg.color === "green" ? sel[0] : (sel[1] || sel[0]);
       document.getElementById("active-pu").innerText = "Volgende: " + (unlockedPowerup || "Geen");

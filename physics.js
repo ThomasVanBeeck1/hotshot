@@ -6,6 +6,8 @@ function getLaunchParams() {
 }
 
 function shootBall() {
+
+if (!gameStarted || balls.length > 0 || ballsLeft <= 0 || levelFinished) return;
   if (balls.length > 0 || ballsLeft <= 0 || levelFinished) return;
   document.querySelectorAll(".pu-select").forEach(cb => cb.disabled = true);
 

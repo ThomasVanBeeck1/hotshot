@@ -85,6 +85,8 @@ function draw() {
   for (let b of balls) drawGlossyBall(b);
   popups.forEach(p => { ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.font = p.big ? "bold 18px sans-serif" : "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1; });
   ctx.restore();
+if (!gameStarted) { ctx.restore(); return; }
+
 }
 
 function loop() {
@@ -92,8 +94,8 @@ function loop() {
   draw(); requestAnimationFrame(loop);
 }
 fetchCloudLevels().then(() => {
-  initWelcomeScreen();
-  loadLevel(1);
+  openWelcome();
   loop();
 });
+
 

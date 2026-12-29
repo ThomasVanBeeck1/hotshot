@@ -1,10 +1,19 @@
 const AVATARS = [
-  { icon: "🦊", title: "Nova • Bankshot Meester" },
-  { icon: "🦁", title: "Leo • Gouden Schutter" },
-  { icon: "🦉", title: "Mira • Sterrenkijker" },
-  { icon: "🤖", title: "Zed • Precisie Bot" }
+  { icon: "🦊", title: "Nova" },
+  { icon: "🦁", title: "Leo" },
+  { icon: "🦉", title: "Mira" },
+  { icon: "🤖", title: "Zed" }
 ];
 let selectedAvatar = JSON.parse(localStorage.getItem("hotshot_profile") || "null") || AVATARS[0];
+let gameStarted = false;
+
+function openWelcome() {
+  gameStarted = false;
+  closeModals();
+  document.getElementById("game-hud").classList.add("hidden");
+  document.getElementById("welcome-overlay").classList.remove("hidden");
+  initWelcomeScreen();
+}
 
 function initWelcomeScreen() {
   const scores = JSON.parse(localStorage.getItem("hotshot_scores") || "{}");
@@ -23,8 +32,8 @@ function initWelcomeScreen() {
   box.innerHTML = "";
   AVATARS.forEach(av => {
     const b = document.createElement("button");
-    b.className = "av-btn" + (av.icon === selectedAvatar.icon ? " active" : "");
-    b.innerHTML = `${av.icon}<div style="font-size:10px; color:#334155;">${av.title.split("•")[0]}</div>`;
+    b.className = "card-btn" + (av.icon === selectedAvatar.icon ? " active" : "");
+    b.innerHTML = `<div style="font-size:24px;">${av.icon}</div><div style="font-size:11px;">${av.title}</div>`;
     b.onclick = () => { selectedAvatar = av; localStorage.setItem("hotshot_profile", JSON.stringify(av)); initWelcomeScreen(); };
     box.appendChild(b);
   });
@@ -34,8 +43,7 @@ function startJourney() {
   localStorage.setItem("hotshot_name", document.getElementById("player-name").value || "Speler 1");
   const urlLvl = Number(new URLSearchParams(window.location.search).get("lvl"));
   const nextLvl = urlLvl || Number(document.getElementById("continue-btn").dataset.lvl) || 1;
-  closeModals();
-  loadLevel(nextLvl);
+  openPrepModal(nextLvl);
 }
 
 function drawJourneyMap() {
@@ -50,9 +58,7 @@ function drawJourneyMap() {
   const nodes = [];
   for (let i = 1; i <= 30; i++) {
     const col = (i - 1) % 6, row = Math.floor((i - 1) / 6);
-    const x = 65 + (row % 2 === 0 ? col : 5 - col) * 90;
-    const y = 45 + row * 68 + Math.sin(i) * 8;
-    nodes.push({ lvl: i, x, y });
+    nodes.push({ lvl: i, x: 65 + (row % 2 === 0 ? col : 5 - col) * 90, y: 45 + row * 66 + Math.sin(i) * 7 });
   }
 
   mctx.strokeStyle = "#94a3b8"; mctx.lineWidth = 4; mctx.setLineDash([6, 6]);
@@ -61,16 +67,16 @@ function drawJourneyMap() {
   nodes.forEach(n => {
     const unlocked = n.lvl <= maxUnlocked || isAdmin, info = scores[n.lvl];
     mctx.fillStyle = info?.ace ? "#f59e0b" : info ? "#10b981" : unlocked ? "#3b82f6" : "#cbd5e1";
-    mctx.beginPath(); mctx.arc(n.x, n.y, 18, 0, Math.PI * 2); mctx.fill();
+    mctx.beginPath(); mctx.arc(n.x, n.y, 17, 0, Math.PI * 2); mctx.fill();
     mctx.fillStyle = "#fff"; mctx.font = "bold 12px sans-serif"; mctx.textAlign = "center";
     mctx.fillText(unlocked ? n.lvl : "🔒", n.x, n.y + 4);
-    if (info) { mctx.fillStyle = "#0f172a"; mctx.font = "10px sans-serif"; mctx.fillText(info.ace ? "⭐⭐⭐" : "⭐⭐☆", n.x, n.y + 29); }
-    if (n.lvl === maxUnlocked) { mctx.font = "20px sans-serif"; mctx.fillText(selectedAvatar.icon, n.x, n.y - 20); }
+    if (info) { mctx.fillStyle = "#0f172a"; mctx.font = "10px sans-serif"; mctx.fillText(info.ace ? "⭐⭐⭐" : "⭐⭐☆", n.x, n.y + 28); }
+    if (n.lvl === maxUnlocked) { mctx.font = "20px sans-serif"; mctx.fillText(selectedAvatar.icon, n.x, n.y - 19); }
   });
 
   mc.onclick = e => {
     const r = mc.getBoundingClientRect(), mx = (e.clientX - r.left) * (mc.width / r.width), my = (e.clientY - r.top) * (mc.height / r.height);
     const hit = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 22 && (n.lvl <= maxUnlocked || isAdmin));
-    if (hit) { closeModals(); loadLevel(hit.lvl); }
+    if (hit) openPrepModal(hit.lvl);
   };
 }

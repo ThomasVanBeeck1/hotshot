@@ -34,7 +34,8 @@ function loadLevel(num) {
   const theme = getTheme(), cloudLvl = CLOUD_LEVELS[num];
   aceTarget = cloudLvl ? cloudLvl.ace_target : (8000 + num * 1500);
 
-  document.getElementById("theme-badge").innerText = `Level ${levelNum} • ${cloudLvl ? cloudLvl.title : theme.name}`;
+  const hudLvl = document.getElementById("hud-lvl");
+  if (hudLvl) hudLvl.innerText = `Lvl ${levelNum} • ${cloudLvl ? cloudLvl.title : theme.name}`;
   document.getElementById("ace-target").innerText = aceTarget;
   document.getElementById("balls-left").innerText = ballsLeft;
   if (document.getElementById("lvl-title")) document.getElementById("lvl-title").value = cloudLvl ? cloudLvl.title : `Level ${num}`;
