@@ -58,14 +58,33 @@ function checkLevelStatus() {
   if (levelFinished) return;
   const orangeLeft = pegs.filter(p => p.color === "orange" && !p.hit).length;
   if (document.getElementById("orange-left")) document.getElementById("orange-left").innerText = orangeLeft;
+
   if (orangeLeft === 0 && initialPegCount > 0 && !feverMode) {
     feverMode = true; shakeTime = 18; flashAlpha = 0.55;
-    addPopup(400, 260, "🔥 HOTSHOT FEVER! 🔥", "#f43f5e", 50000); playWinSound(true);
+    addPopup(400, 260, "🔥 HOTSHOT FEVER! 🔥", "#f43f5e", 50000);
+    playWinSound(true);
+    if (balls.length === 0 && ballsLeft <= 0) finishLevel();
+    return;
   }
+
   if (feverMode && balls.length === 0 && ballsLeft <= 0) {
-    levelFinished = true; const isAce = score >= aceTarget;
-    saveHighscore(levelNum, score, isAce); showWinPopup(score, isAce);
+    finishLevel();
   } else if (!feverMode && balls.length === 0 && ballsLeft <= 0) {
-    levelFinished = true; showLosePopup(orangeLeft);
+    levelFinished = true;
+    showLosePopup(orangeLeft);
   }
 }
+
+function finishLevel() {
+  if (levelFinished) return;
+  levelFinished = true;
+  feverMode = false;
+  timeScale = 1;
+  zoomTarget = null;
+  zoomScale = 1;
+  const isAce = score >= aceTarget;
+  if (typeof submitScoreToCloud === "function") submitScoreToCloud(levelNum, score, isAce);
+  else if (typeof saveHighscore === "function") saveHighscore(levelNum, score, isAce);
+  showWinPopup(score, isAce);
+}
+
