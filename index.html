@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>HotShot Peggle Clone</title>
+  <style>
+    body { background: #1a1a2e; color: white; font-family: sans-serif; display: flex; gap: 20px; padding: 20px; }
+    canvas { background: #16213e; border: 3px solid #0f3460; border-radius: 8px; cursor: crosshair; }
+    .panel { width: 260px; background: #0f3460; padding: 15px; border-radius: 8px; }
+    label { display: block; margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h3>Score: <span id="score">0</span></h3>
+    <h4>Power-ups (kies max 2)</h4>
+    <label><input type="checkbox" class="pu-select" value="trampoline" checked> Trampoline (3x)</label>
+    <label><input type="checkbox" class="pu-select" value="multiball" checked> Multiball</label>
+    <p id="active-pu">Actief: Geen</p>
+
+    <hr>
+    <h4>Variabelen</h4>
+    <label>Zwaartekracht: <span id="grav-val">0.35</span>
+      <input type="range" id="gravity" min="0.1" max="0.8" step="0.05" value="0.35">
+    </label>
+    <label>Schietkracht: <span id="power-val">11</span>
+      <input type="range" id="power" min="6" max="18" step="1" value="11">
+    </label>
+
+    <hr>
+    <h4>Level Editor</h4>
+    <label><input type="checkbox" id="editor-mode"> Editor modus aan</label>
+    <select id="brush-type">
+      <option value="blue-circle">Blauwe Peg (Cirkel)</option>
+      <option value="orange-circle">Oranje Peg (Doel)</option>
+      <option value="purple-circle">Paarse Peg (Bonus)</option>
+      <option value="green-circle">Groene Peg (Power-up)</option>
+      <option value="blue-rect">Blauw Blok (Vierkant)</option>
+      <option value="orange-rect">Oranje Blok (Vierkant)</option>
+    </select>
+    <button onclick="clearBoard()" style="margin-top:10px;">Bord wissen</button>
+  </div>
+
+  <canvas id="game" width="800" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // Spelvariabelen
+    let score = 0;
+    let gravity = 0.35;
+    let shootPower = 11;
+    let balls = [];
+    let pegs = [];
+    let mouse = { x: 400, y: 300 };
+
+    // Niet-lineaire opvangbak
+    let bucket = { x: 400, y: 575, w: 120, h: 20, angle: 0, trampolineHits: 0 };
+
+    // Power-up status
+    let unlockedPowerup = null;
+    let activePowerup = null;
+
+    // UI koppelingen
+    document.getElementById("gravity").oninput = e => {
+      gravity = parseFloat(e.target.value);
+      document.getElementById("grav-val").innerText = gravity;
+    };
+    document.getElementById("power").oninput = e => {
+      shootPower = parseFloat(e.target.value);
+      document.getElementById("power-val").innerText = shootPower;
+    };
+
+    function shootBall() {
+      if (balls.length > 0) return;
+
+      activePowerup = unlockedPowerup;
+      unlockedPowerup = null;
+      updatePowerupUI();
+
+      if (activePowerup === "trampoline") {
+        bucket.trampolineHits = 3;
+      }
+
+      // Laat zeer scherpe hoeken toe (tot bijna horizontaal bij y = 15)
+      const targetY = Math.max(15, mouse.y);
+      const angle = Math.atan2(targetY - 30, mouse.x - 400);
+      const count = activePowerup === "multiball" ? 2 : 1;
+
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.15;
+        balls.push({
+          x: 400,
+          y: 30,
+          vx: Math.cos(angle + spread) * shootPower,
+          vy: Math.sin(angle + spread) * shootPower,
+          r: 8,
+          wallBounces: 0,
+          hasHitPeg: false // Houdt bij of de bal al een peg heeft geraakt
+        });
+      }
+    }
+
+
+    function updatePhysics() {
+      // Niet-lineaire emmer (sinusbeweging: snel in het midden, traag aan de randen)
+      bucket.angle += 0.025;
+      bucket.x = 400 + Math.sin(bucket.angle) * 320;
+
+      for (let i = balls.length - 1; i >= 0; i--) {
+        let b = balls[i];
+        b.vy += gravity;
+        b.x += b.vx;
+        b.y += b.vy;
+
+        // Zijwanden (Bankshot registratie)
+        if (b.x - b.r < 0) {
+          b.x = b.r;
+          b.vx *= -0.85;
+          if (!b.hasHitPeg) b.wallBounces++;
+        } else if (b.x + b.r > canvas.width) {
+          b.x = canvas.width - b.r;
+          b.vx *= -0.85;
+          if (!b.hasHitPeg) b.wallBounces++;
+        }
+
+
+        // Botsing met emmer of trampoline
+        if (b.y + b.r >= bucket.y && b.y - b.r <= bucket.y + bucket.h &&
+            b.x >= bucket.x - bucket.w / 2 && b.x <= bucket.x + bucket.w / 2 && b.vy > 0) {
+          if (bucket.trampolineHits > 0) {
+            b.vy = -Math.abs(b.vy) * 1.05; // Terug omhoog schieten
+            bucket.trampolineHits--;
+          } else {
+            score += 2500; // Gratis bal / emmerbonus
+            balls.splice(i, 1);
+            continue;
+          }
+        }
+
+        // Bal valt uit scherm
+        if (b.y - b.r > canvas.height) {
+          balls.splice(i, 1);
+        }
+      }
+
+      // Ronde voorbij? Verwijder geraakte pegs
+      if (balls.length === 0) {
+        pegs = pegs.filter(p => !p.hit);
+      }
+      document.getElementById("score").innerText = score;
+    }
+    function checkPegCollisions() {
+      for (let b of balls) {
+        for (let p of pegs) {
+          if (p.shape === "circle") {
+            let dx = b.x - p.x;
+            let dy = b.y - p.y;
+            let dist = Math.hypot(dx, dy);
+            if (dist < b.r + p.r) {
+              // Terugkaatsen op cirkel
+              let nx = dx / dist;
+              let ny = dy / dist;
+              let dot = b.vx * nx + b.vy * ny;
+              b.vx = (b.vx - 2 * dot * nx) * 0.85;
+              b.vy = (b.vy - 2 * dot * ny) * 0.85;
+              b.x = p.x + nx * (b.r + p.r);
+              b.y = p.y + ny * (b.r + p.r);
+              registerHit(b, p);
+            }
+          } else if (p.shape === "rect") {
+            // Dichtstbijzijnde punt op vierkant bepalen
+            let closestX = Math.max(p.x - p.w / 2, Math.min(b.x, p.x + p.w / 2));
+            let closestY = Math.max(p.y - p.h / 2, Math.min(b.y, p.y + p.h / 2));
+            let dx = b.x - closestX;
+            let dy = b.y - closestY;
+            let dist = Math.hypot(dx, dy);
+
+            if (dist < b.r) {
+              if (Math.abs(dx) > Math.abs(dy)) b.vx *= -0.85;
+              else b.vy *= -0.85;
+              registerHit(b, p);
+            }
+          }
+        }
+      }
+    }
+
+    function registerHit(ball, peg) {
+      // Controleer of dit een geldige bankshot is vóór de allereerste peg-treffer
+      const isCleanBankshot = !ball.hasHitPeg && ball.wallBounces > 0;
+      ball.hasHitPeg = true; // Vanaf nu tellen nieuwe muurstuiters niet meer
+
+      if (!peg.hit) {
+        peg.hit = true;
+        let pts = 100;
+        if (peg.color === "orange") pts = 500;
+        if (peg.color === "purple") pts = 2000;
+
+        // Bankshot bonussen alleen op de eerste peg na een muurstuit vanaf het kanon
+        if (isCleanBankshot) {
+          pts += 1000;
+          if (peg.color === "orange") pts += 5000;
+          if (peg.color === "purple") pts += 20000;
+        }
+
+        if (peg.color === "green") {
+          const selected = [...document.querySelectorAll(".pu-select:checked")].map(el => el.value);
+          if (selected.length > 0) {
+            unlockedPowerup = selected[Math.floor(Math.random() * selected.length)];
+            updatePowerupUI();
+          }
+        }
+        score += pts;
+      }
+    }
+
+
+    function updatePowerupUI() {
+      document.getElementById("active-pu").innerText =
+        "Volgende ronde: " + (unlockedPowerup ? unlockedPowerup.toUpperCase() : "Geen");
+    }
+    // Beperk power-up selectie tot maximaal 2
+    document.querySelectorAll(".pu-select").forEach(cb => {
+      cb.onchange = () => {
+        const checked = document.querySelectorAll(".pu-select:checked");
+        if (checked.length > 2) cb.checked = false;
+      };
+    });
+
+    canvas.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    });
+
+    canvas.addEventListener("click", () => {
+      const isEditor = document.getElementById("editor-mode").checked;
+      if (isEditor) {
+        const [color, shape] = document.getElementById("brush-type").value.split("-");
+        pegs.push({
+          x: mouse.x, y: mouse.y,
+          r: 12, w: 28, h: 28,
+          color: color, shape: shape, hit: false
+        });
+      } else {
+        shootBall();
+      }
+    });
+
+    // Rechtermuisknop verwijdert een blok in editor-modus
+    canvas.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      if (!document.getElementById("editor-mode").checked) return;
+      pegs = pegs.filter(p => Math.hypot(p.x - mouse.x, p.y - mouse.y) > 20);
+    });
+
+    function clearBoard() {
+      pegs = [];
+    }
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Richtlijn tekenen
+      // Richtlijn tekenen met scherpe hoek
+      if (balls.length === 0 && !document.getElementById("editor-mode").checked) {
+        const targetY = Math.max(15, mouse.y);
+        const angle = Math.atan2(targetY - 30, mouse.x - 400);
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.moveTo(400, 30);
+        ctx.lineTo(400 + Math.cos(angle) * 180, 30 + Math.sin(angle) * 180);
+        ctx.strokeStyle = "rgba(255,255,255,0.5)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.moveTo(400, 30);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Pegs en blokken tekenen
+      for (let p of pegs) {
+        ctx.fillStyle = p.hit ? "#ffffff" : p.color;
+        ctx.beginPath();
+        if (p.shape === "circle") {
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        } else {
+          ctx.rect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+        }
+        ctx.fill();
+      }
+
+      // Emmer of Trampoline tekenen
+      ctx.fillStyle = bucket.trampolineHits > 0 ? "#2ecc71" : "#e94560";
+      ctx.fillRect(bucket.x - bucket.w / 2, bucket.y, bucket.w, bucket.h);
+
+      // Ballen tekenen
+      ctx.fillStyle = "#f1c40f";
+      for (let b of balls) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+    function loop() {
+      if (!document.getElementById("editor-mode").checked) {
+        updatePhysics();
+        checkPegCollisions();
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // Startlevel vullen
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 9; col++) {
+        let color = "blue";
+        if ((row + col) % 4 === 0) color = "orange";
+        if (row === 2 && col === 4) color = "purple";
+        if (row === 3 && (col === 2 || col === 6)) color = "green";
+        pegs.push({
+          x: 160 + col * 60 + (row % 2) * 30,
+          y: 160 + row * 55,
+          r: 12, w: 28, h: 28,
+          color: color, shape: "circle", hit: false
+        });
+      }
+    }
+
+    loop();
+
+  </script>
+</body>
+</html>
