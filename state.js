@@ -43,3 +43,14 @@ function spawnParticles(x, y, color, count = 14) {
     particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, life: 1 });
   }
 }
+
+function getTheme() {
+  return THEMES[Math.floor((levelNum - 1) / 10) % THEMES.length];
+}
+
+function toggleAdmin() {
+  const box = document.getElementById("admin-box"), ed = document.getElementById("editor-mode");
+  if (isAdmin) { isAdmin = false; box?.classList.add("hidden"); if (ed) ed.checked = false; return; }
+  if (prompt("Admin pincode:") === ADMIN_PIN) { isAdmin = true; box?.classList.remove("hidden"); }
+}
+
