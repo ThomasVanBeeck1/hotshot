@@ -8,17 +8,16 @@ const BALL_SKINS = [
 
 let activeSkin = BALL_SKINS.find(s => s.id === localStorage.getItem("hotshot_skin")) || BALL_SKINS[0];
 
-function getEarnedStars() {
-  const scores = JSON.parse(localStorage.getItem("hotshot_scores") || "{}");
-  let stars = 0;
-  Object.values(scores).forEach(s => { stars += s.ace ? 3 : 2; });
-  return stars;
-}
-
 function openVault() {
   closeModals();
   const stars = getEarnedStars();
-  document.getElementById("vault-stars").innerText = `Jouw balans: ⭐ ${stars} Sterren`;
+  const perks = [
+    { req: 5, text: "+1 Startbal" },
+    { req: 15, text: "+20% Bredere Emmer" },
+    { req: 30, text: "+25% Bankshot Bonus" }
+  ].map(p => `${stars >= p.req ? "✅" : "🔒"} ${p.req}⭐: ${p.text}`).join(" • ");
+
+  document.getElementById("vault-stars").innerHTML = `Jouw balans: ⭐ <b>${stars} Sterren</b><br><small style="color:#475569;">${perks}</small>`;
   const box = document.getElementById("skin-list");
   box.innerHTML = "";
 

@@ -1,10 +1,7 @@
 window.BG_FILES = ["weide.jpg", "", ""];
 window.BG_IMGS = window.BG_FILES.map(src => {
   if (!src) return null;
-  const img = new Image();
-  img.onerror = () => { img.failed = true; };
-  img.src = src;
-  return img;
+  const img = new Image(); img.onerror = () => { img.failed = true; }; img.src = src; return img;
 });
 
 function updatePointer(clientX, clientY) {
@@ -45,47 +42,37 @@ function drawHUD() {
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.14)"; ctx.beginPath(); ctx.roundRect(762, 120, 22, 230, 11); ctx.fill();
   for (let i = 0; i < Math.min(ballsLeft, 10); i++) drawGlossyBall({ x: 773, y: 335 - i * 21, r: 7 });
-
   ctx.font = "28px sans-serif"; ctx.textAlign = "left"; ctx.fillText(selectedAvatar.icon, 20, 82);
-}
 
-function drawAimArrow() {
-  const { angle, speed } = getLaunchParams(), powerPct = (speed - 7) / 10;
-  let px = 400, py = 30, pvx = Math.cos(angle) * speed, pvy = Math.sin(angle) * speed;
-  const dots = Math.round(6 + powerPct * 7);
-  for (let s = 0; s < dots; s++) {
-    pvy += gravity; px += pvx; py += pvy;
-    if (px < 8 || px > canvas.width - 8) pvx *= -0.85;
-    ctx.fillStyle = `hsl(${Math.round((1 - powerPct * (s / dots)) * 120)}, 85%, 45%)`;
-    ctx.beginPath(); ctx.arc(px, py, 2.5 + powerPct * 2.5, 0, Math.PI * 2); ctx.fill();
-  }
+  const icons = { fireball: "🔥", trampoline: "🟢", multiball: "⚡", bomb: "💥" };
+  [chosenPowerups[0], chosenPowerups[1]].forEach((puId, i) => {
+    const mx = 310 + i * 180, my = 72, isAct = activePowerups.includes(puId), isRdy = unlockedPowerups.includes(puId);
+    ctx.fillStyle = isAct ? "#fdba74" : isRdy ? "#fef08a" : "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.arc(mx, my, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = i === 0 ? "#22c55e" : "#f43f5e"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(icons[puId] || "?", mx, my + 6);
+    if (isAct || isRdy) {
+      ctx.font = "bold 10px sans-serif"; ctx.fillStyle = isAct ? "#ea580c" : "#15803d";
+      ctx.fillText(isAct ? "ACTIEF!" : "KLAAR!", mx, my + 28);
+    }
+  });
 }
 
 function draw() {
   ctx.save();
   if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  const idx = Math.floor((levelNum - 1) / 10) % THEMES.length;
-  const bgImg = window.BG_IMGS ? window.BG_IMGS[idx] : null;
-  if (bgImg && bgImg.complete && !bgImg.failed && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-  else {
-    const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (zoomTarget && zoomScale > 1.01) {
+    ctx.translate(400, 300); ctx.scale(zoomScale, zoomScale);
+    ctx.translate(-400 - (zoomTarget.x - 400) * 0.35, -300 - (zoomTarget.y - 300) * 0.35);
   }
+  const idx = Math.floor((levelNum - 1) / 10) % THEMES.length, bgImg = window.BG_IMGS?.[idx];
+  if (bgImg && bgImg.complete && !bgImg.failed && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+  else { const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height); g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
   if (!gameStarted) { ctx.restore(); return; }
   if (timeScale < 1) { ctx.fillStyle = "rgba(251, 146, 60, 0.14)"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   drawHUD();
   if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode")?.checked)) drawAimArrow();
-
-  const icons = { fireball: "🔥", trampoline: "🟢", multiball: "⚡", bomb: "💥" };
-  [chosenPowerups[0], chosenPowerups[1]].forEach((puId, i) => {
-    const mx = 310 + i * 180, my = 72;
-    const isReady = activePowerups.includes(puId) || unlockedPowerups.includes(puId);
-    ctx.fillStyle = isReady ? "#fef08a" : "rgba(255,255,255,0.85)";
-    ctx.beginPath(); ctx.arc(mx, my, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = i === 0 ? "#22c55e" : "#f43f5e"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(icons[puId] || "?", mx, my + 6);
-  });
-
   drawCannon();
   for (let p of pegs) drawGlossyPeg(p);
   draw3DBucket();
@@ -98,10 +85,11 @@ function draw() {
     ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1;
   });
   ctx.restore();
+  if (flashAlpha > 0) { ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 }
 
 function loop() {
-  if (gameStarted && !(isAdmin && document.getElementById("editor-mode")?.checked)) { updatePhysics(); checkPegCollisions(); }
+  if (gameStarted && !(isAdmin && document.getElementById("editor-mode")?.checked)) updatePhysics();
   draw(); requestAnimationFrame(loop);
 }
 fetchCloudLevels().then(() => { openWelcome(); loop(); });
