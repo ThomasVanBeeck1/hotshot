@@ -35,28 +35,26 @@
     <hr>
     <input type="text" id="player-name" placeholder="Jouw naam..." value="Speler 1">
     <label><input type="checkbox" id="sound-on" checked> Geluidseffecten aan</label>
-    <h4 style="margin:8px 0 4px;">Power-ups (max 2)</h4>
+    <h4 style="margin:8px 0 4px;">Kies vóór start (max 2)</h4>
     <label><input type="checkbox" class="pu-select" value="trampoline" checked> Trampoline (3x)</label>
     <label><input type="checkbox" class="pu-select" value="multiball" checked> Multiball</label>
     <label><input type="checkbox" class="pu-select" value="bomb"> Explosie Peg</label>
+    <small style="color:#64748b;">🟢 Groen = Power-up 1 • 🔴 Rood = Power-up 2</small>
     <p id="active-pu" style="font-size:13px; color:#2563eb; font-weight:bold;">Volgende: Geen</p>
     <button class="alt" onclick="openLevelMenu()">Level Selectie</button>
     <button onclick="loadLevel(levelNum)">Level Herstarten</button>
-    <hr>
-    <h4 style="margin:4px 0;">🏆 Top 5 Scorebord</h4>
-    <ul id="leaderboard" class="lb-list"></ul>
+    <hr><h4 style="margin:4px 0;">🏆 Top 5 Scorebord</h4><ul id="leaderboard" class="lb-list"></ul>
     <button class="ghost" onclick="toggleAdmin()">Admin Login</button>
     <div id="admin-box" class="hidden">
       <hr><label><input type="checkbox" id="editor-mode"> Editor modus aan</label>
       <select id="brush-type">
         <option value="blue-circle">Blauwe Peg</option><option value="orange-circle">Oranje Peg</option>
-        <option value="purple-circle">Paarse Peg</option><option value="green-circle">Groene Peg</option>
-        <option value="blue-rect">Blauw Blok</option><option value="orange-rect">Oranje Blok</option>
-        <option value="stone-rect">Steen Blok (Onbreekbaar)</option>
+        <option value="purple-circle">Paarse Peg</option><option value="green-circle">Groene Peg (PU 1)</option>
+        <option value="red-circle">Rode Peg (PU 2)</option><option value="blue-rect">Blauw Blok</option>
+        <option value="orange-rect">Oranje Blok</option><option value="stone-rect">Steen Blok</option>
       </select>
       <button class="alt" onclick="exportLevel()">Exporteer Code</button>
-      <button onclick="importLevel()">Laad Code</button>
-      <textarea id="level-code" rows="2"></textarea>
+      <button onclick="importLevel()">Laad Code</button><textarea id="level-code" rows="2"></textarea>
     </div>
   </div>
 
@@ -82,6 +80,6 @@
   </div>
   <script src="assets.js"></script><script src="sound.js"></script><script src="cloud.js"></script>
   <script src="state.js"></script><script src="ui.js"></script><script src="levels.js"></script>
-  <script src="physics.js"></script><script src="main.js"></script>
+  <script src="physics.js"></script><script src="graphics.js"></script><script src="main.js"></script>
 </body>
 </html>

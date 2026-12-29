@@ -6,7 +6,9 @@ function getLaunchParams() {
 }
 
 function shootBall() {
-  if (balls.length > 0 || ballsLeft <= 0) return;
+  if (balls.length > 0 || ballsLeft <= 0 || levelFinished) return;
+  document.querySelectorAll(".pu-select").forEach(cb => cb.disabled = true);
+
   ballsLeft--; comboCount = 0;
   document.getElementById("balls-left").innerText = ballsLeft;
   playTone(220, "sine", 0.1);
@@ -22,18 +24,25 @@ function shootBall() {
     const spread = (i - (count - 1) / 2) * 0.14;
     balls.push({
       x: 400, y: 30, vx: Math.cos(angle + spread) * speed,
-      vy: Math.sin(angle + spread) * speed, r: 8, wallBounces: 0, hasHitPeg: false
+      vy: Math.sin(angle + spread) * speed, r: 8, wallBounces: 0, hasHitPeg: false, lastHitPos: null
     });
   }
 }
 
 function updatePhysics() {
+  if (levelFinished) return;
+  const hadBalls = balls.length > 0;
   const lastOrange = pegs.filter(p => p.color === "orange" && !p.hit);
   timeScale = (lastOrange.length === 1 && balls.some(b => Math.hypot(b.x - lastOrange[0].x, b.y - lastOrange[0].y) < 95)) ? 0.28 : 1;
 
   bucket.angle += 0.025 * timeScale;
   bucket.x = 400 + Math.sin(bucket.angle) * 320;
   if (shakeTime > 0) shakeTime--;
+
+  // Laat geraakte pegs na 1 seconde (60 frames) vervagen en verdwijnen
+  pegs.forEach(p => { if (p.hit) p.fadeTimer = (p.fadeTimer ?? 60) - 1; });
+  pegs = pegs.filter(p => !p.hit || p.fadeTimer > 0);
+
   popups.forEach(p => { p.y += p.vy; p.alpha -= 0.016; }); popups = popups.filter(p => p.alpha > 0);
   particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.03; }); particles = particles.filter(p => p.life > 0);
 
@@ -54,7 +63,10 @@ function updatePhysics() {
     }
     if (b.y - b.r > canvas.height) balls.splice(i, 1);
   }
-  if (balls.length === 0) { pegs = pegs.filter(p => !p.hit); checkLevelStatus(); }
+  if (hadBalls && balls.length === 0) {
+    relocatePurplePeg(); // Nieuwe paarse peg verschijnt pas als volgende bal klaarstaat
+    checkLevelStatus();
+  }
   document.getElementById("score").innerText = score;
 }
 
