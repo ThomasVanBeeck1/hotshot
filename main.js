@@ -72,7 +72,7 @@ function draw() {
   if (!gameStarted) { ctx.restore(); return; }
   if (timeScale < 1) { ctx.fillStyle = "rgba(251, 146, 60, 0.14)"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   drawHUD();
-  if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode")?.checked)) drawAimArrow();
+  if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode")?.checked)) drawAimGuide();
   drawCannon();
   for (let p of pegs) drawGlossyPeg(p);
   draw3DBucket();
