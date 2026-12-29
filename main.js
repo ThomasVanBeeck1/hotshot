@@ -1,3 +1,10 @@
+// Vul hier de exacte bestandsnaam van je .jpg/.png op GitHub in:
+const BG_FILES = ["weide.jpg", "", ""];
+const BG_IMGS = BG_FILES.map(src => {
+  if (!src) return null;
+  const img = new Image(); img.src = src; return img;
+});
+
 document.querySelectorAll(".pu-select").forEach(cb => {
   cb.onchange = () => { if (document.querySelectorAll(".pu-select:checked").length > 2) cb.checked = false; };
 });
@@ -57,10 +64,15 @@ function drawAimArrow() {
 function draw() {
   ctx.save();
   if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const idx = Math.floor((levelNum - 1) / 10) % THEMES.length;
+  const bgImg = BG_IMGS[idx];
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+  } else {
+    const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   if (timeScale < 1) { ctx.fillStyle = "rgba(251, 146, 60, 0.14)"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-
   drawScoreMeter();
   if (balls.length === 0 && !levelFinished && !(isAdmin && document.getElementById("editor-mode").checked)) drawAimArrow();
 
@@ -73,18 +85,6 @@ function draw() {
   popups.forEach(p => { ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.font = p.big ? "bold 18px sans-serif" : "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1; });
   ctx.restore();
 }
-
-  const themeIdx = Math.floor((levelNum - 1) / 10) % THEMES.length;
-  const bgImg = THEME_IMAGES[themeIdx];
-
-  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-  } else {
-    const t = getTheme(), g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, t.bgTop); g.addColorStop(1, t.bgBot);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-
 
 function loop() {
   if (!(isAdmin && document.getElementById("editor-mode").checked)) { updatePhysics(); checkPegCollisions(); }
