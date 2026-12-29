@@ -11,10 +11,7 @@ async function fetchCloudLevels() {
   if (!SUPABASE_URL.includes("supabase.co")) return;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/levels?select=*`, { headers: getHeaders() });
-    if (res.ok) {
-      const rows = await res.json();
-      rows.forEach(r => { CLOUD_LEVELS[r.level_num] = r; });
-    }
+    if (res.ok) (await res.json()).forEach(r => { CLOUD_LEVELS[r.level_num] = r; });
   } catch (e) { console.warn("Cloud levels offline:", e); }
 }
 
@@ -23,23 +20,21 @@ async function publishCloudLevel() {
   const btn = document.getElementById("pub-btn");
   const payload = {
     level_num: levelNum,
-    title: document.getElementById("lvl-title").value || `Level ${levelNum}`,
-    ace_target: Number(document.getElementById("lvl-ace").value) || aceTarget,
+    title: document.getElementById("lvl-title")?.value || `Level ${levelNum}`,
+    ace_target: Number(document.getElementById("lvl-ace")?.value) || aceTarget,
     pegs: pegs.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), r: p.r, w: p.w, h: p.h, color: p.color, shape: p.shape, hit: false }))
   };
-  btn.innerText = "⏳ Bezig met opslaan...";
+  btn.innerText = "⏳ Opslaan...";
   const res = await fetch(`${SUPABASE_URL}/rest/v1/levels`, {
-    method: "POST",
-    headers: getHeaders({ "Prefer": "resolution=merge-duplicates" }),
-    body: JSON.stringify(payload)
+    method: "POST", headers: getHeaders({ "Prefer": "resolution=merge-duplicates" }), body: JSON.stringify(payload)
   });
-  if (res.ok) { CLOUD_LEVELS[levelNum] = payload; btn.innerText = `✅ Level ${levelNum} staat LIVE!`; }
+  if (res.ok) { CLOUD_LEVELS[levelNum] = payload; btn.innerText = `✅ Level ${levelNum} LIVE!`; }
   else btn.innerText = "❌ Fout bij opslaan";
-  setTimeout(() => { btn.innerText = "☁️ Publiceer naar Cloud"; }, 2500);
+  setTimeout(() => { btn.innerText = "☁️ Publiceer"; }, 2500);
 }
 
 async function submitScoreToCloud(lvl, score, isAce) {
-  const name = (document.getElementById("player-name").value || "Speler").trim();
+  const name = (document.getElementById("player-name")?.value || "Speler").trim();
   const entry = { level: lvl, name, score, ace: isAce };
   const local = JSON.parse(localStorage.getItem("hotshot_scores") || "{}");
   if (!local[lvl] || score > local[lvl].score) local[lvl] = entry;
@@ -48,33 +43,32 @@ async function submitScoreToCloud(lvl, score, isAce) {
 
   if (SUPABASE_URL.includes("supabase.co")) {
     try { await fetch(`${SUPABASE_URL}/rest/v1/scores`, { method: "POST", headers: getHeaders(), body: JSON.stringify(entry) }); }
-    catch (e) { console.warn("Score offline:", e); }
+    catch (e) {}
   }
-  renderLeaderboard(lvl);
 }
 
 async function renderLeaderboard(lvl) {
-  const listEl = document.getElementById("leaderboard");
+  const box = document.getElementById("prep-lb");
+  if (!box) return;
   let entries = [];
   if (SUPABASE_URL.includes("supabase.co")) {
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/scores?level=eq.${lvl}&select=name,score,ace&order=score.desc&limit=5`, { headers: getHeaders() });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/scores?level=eq.${lvl}&select=name,score,ace&order=score.desc&limit=3`, { headers: getHeaders() });
       if (res.ok) entries = await res.json();
     } catch (e) {}
   } else {
     const local = JSON.parse(localStorage.getItem("hotshot_scores") || "{}")[lvl];
     if (local) entries = [local];
   }
-  listEl.innerHTML = entries.length
-    ? entries.map((e, i) => `<li><span>${i + 1}. ${e.name} ${e.ace ? "⭐" : ""}</span><strong>${e.score.toLocaleString("nl-NL")}</strong></li>`).join("")
-    : "<li><span>Nog geen scores</span><span>-</span></li>";
+  box.innerHTML = "<strong>🏆 Top Scores</strong><br>" + (entries.length
+    ? entries.map((e, i) => `${i + 1}. ${e.name} ${e.ace ? "⭐" : ""} — <strong>${e.score.toLocaleString("nl-NL")}</strong>`).join("<br>")
+    : "Nog geen records op dit level!");
 }
 
 function shareChallenge() {
-  const name = document.getElementById("player-name").value || "Ik";
+  const name = document.getElementById("player-name")?.value || "Ik";
   const url = `${window.location.origin}${window.location.pathname}?lvl=${levelNum}`;
-  navigator.clipboard?.writeText(`🎯 ${name} haalde ${score.toLocaleString("nl-NL")} punten${score >= aceTarget ? " (⭐ ACE!)" : ""} op Level ${levelNum} in HotShot Arcade! Verbeter jij dit record? Speel mee: ${url}`);
+  navigator.clipboard?.writeText(`🎯 ${name} haalde ${score.toLocaleString("nl-NL")} punten${score >= aceTarget ? " (⭐ ACE!)" : ""} op Level ${levelNum} in HotShot: De Reis! Verbeter jij dit record? ${url}`);
   const btn = document.getElementById("share-btn");
-  btn.innerText = "✅ Gekopieerd voor WhatsApp!";
-  setTimeout(() => { btn.innerText = "📲 Daag een vriend uit"; }, 2500);
+  if (btn) { btn.innerText = "✅ Gekopieerd!"; setTimeout(() => { btn.innerText = "📲 Daag een vriend uit"; }, 2500); }
 }

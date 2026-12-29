@@ -16,8 +16,9 @@ const THEMES = [
 const COLORS = { blue: "#38bdf8", orange: "#fb923c", purple: "#c084fc", green: "#4ade80", red: "#f43f5e", stone: "#64748b" };
 
 function toggleAdmin() {
-  if (isAdmin) { isAdmin = false; document.getElementById("admin-box").classList.add("hidden"); document.getElementById("editor-mode").checked = false; return; }
-  if (prompt("Admin pincode:") === ADMIN_PIN) { isAdmin = true; document.getElementById("admin-box").classList.remove("hidden"); }
+  const box = document.getElementById("admin-box"), ed = document.getElementById("editor-mode");
+  if (isAdmin) { isAdmin = false; box?.classList.add("hidden"); if (ed) ed.checked = false; return; }
+  if (prompt("Admin pincode:") === ADMIN_PIN) { isAdmin = true; box?.classList.remove("hidden"); }
 }
 
 function getTheme() { return THEMES[Math.floor((levelNum - 1) / 10) % THEMES.length]; }
@@ -42,11 +43,7 @@ function spawnParticles(x, y, color, count = 12) {
 }
 
 function saveHighscore(lvl, newScore, isAce) { submitScoreToCloud(lvl, newScore, isAce); }
-function updateHighscoreUI() {
-  const d = JSON.parse(localStorage.getItem("hotshot_scores") || "{}")[levelNum];
-  document.getElementById("ace-star").innerText = d && d.ace ? "⭐ ACE" : "";
-  renderLeaderboard(levelNum);
-}
+function updateHighscoreUI() { renderLeaderboard(levelNum); }
 
 function registerHit(ball, peg) {
   if (peg.color === "stone") { playTone(140, "square", 0.08); spawnParticles(ball.x, ball.y, "#94a3b8", 5); return; }
@@ -55,7 +52,7 @@ function registerHit(ball, peg) {
   ball.hasHitPeg = true; ball.lastHitPos = { x: peg.x, y: peg.y };
 
   if (!peg.hit) {
-    peg.hit = true; peg.fadeTimer = 60; comboCount++; // 60 frames = 1 seconde vervagen
+    peg.hit = true; peg.fadeTimer = 60; comboCount++;
     const base = peg.color === "orange" ? 500 : peg.color === "purple" ? 2000 : 100;
     let pts = Math.round(base * getBoardMultiplier());
     spawnParticles(peg.x, peg.y, COLORS[peg.color], isCleanBank ? 24 : 10);
@@ -68,13 +65,9 @@ function registerHit(ball, peg) {
     } else playPegSound(comboCount, peg.color === "orange");
 
     addPopup(peg.x, peg.y, `+${pts}`, "#0f172a", false);
-        if (peg.color === "green" || peg.color === "red") {
+    if (peg.color === "green" || peg.color === "red") {
       unlockedPowerup = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
-    }
- {
-      const sel = [...document.querySelectorAll(".pu-select:checked")].map(el => el.value);
-      unlockedPowerup = peg.color === "green" ? sel[0] : (sel[1] || sel[0]);
-      document.getElementById("active-pu").innerText = "Volgende: " + (unlockedPowerup || "Geen");
+      if (unlockedPowerup) addPopup(peg.x, peg.y - 24, `POWER-UP: ${unlockedPowerup.toUpperCase()}!`, "#10b981", true);
     }
     if (activePowerup === "bomb") {
       shakeTime = 12;
