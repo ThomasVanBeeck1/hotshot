@@ -2,341 +2,86 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <title>HotShot Peggle Clone</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotShot Arcade</title>
   <style>
-    body { background: #1a1a2e; color: white; font-family: sans-serif; display: flex; gap: 20px; padding: 20px; }
-    canvas { background: #16213e; border: 3px solid #0f3460; border-radius: 8px; cursor: crosshair; }
-    .panel { width: 260px; background: #0f3460; padding: 15px; border-radius: 8px; }
-    label { display: block; margin-top: 10px; font-size: 14px; }
+    body { background: #f0f4f8; color: #1e293b; font-family: 'Segoe UI', sans-serif; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 16px; margin: 0; }
+    .stage { position: relative; width: 100%; max-width: 800px; aspect-ratio: 4/3; }
+    canvas { width: 100%; height: 100%; border: 4px solid #cbd5e1; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); cursor: crosshair; touch-action: none; display: block; }
+    .panel { width: 270px; background: #fff; padding: 16px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .badge { background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: bold; }
+    button { margin-top: 8px; padding: 9px; width: 100%; border: none; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; font-weight: bold; cursor: pointer; }
+    button.alt { background: linear-gradient(135deg, #10b981, #059669); }
+    button.share { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    button.ghost { background: #e2e8f0; color: #334155; font-size: 12px; }
+    select, textarea, input[type="text"] { width: 100%; margin-top: 6px; padding: 6px; border-radius: 8px; border: 1px solid #cbd5e1; box-sizing: border-box; }
+    label { display: block; margin-top: 6px; font-size: 13px; }
+    .lb-list { list-style: none; padding: 0; margin: 6px 0; font-size: 12px; }
+    .lb-list li { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid #f1f5f9; }
+    .overlay { position: absolute; inset: 4px; background: rgba(15, 23, 42, 0.78); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+    .modal { background: #fff; padding: 24px; border-radius: 16px; text-align: center; width: 85%; max-width: 400px; max-height: 85%; overflow-y: auto; }
+    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
+    .lvl-btn { padding: 10px 4px; margin: 0; font-size: 13px; }
+    .lvl-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-
   <div class="panel">
-    <h3>Score: <span id="score">0</span></h3>
-    <h4>Power-ups (kies max 2)</h4>
+    <span class="badge" id="theme-badge">Level 1 • Zonnige Weide</span>
+    <h3 style="margin:8px 0;">Score: <span id="score">0</span></h3>
+    <small>Ballen: <strong id="balls-left">10</strong> | Oranje: <strong id="orange-left">0</strong></small><br>
+    <small>ACE Doel: <strong id="ace-target">10000</strong> <span id="ace-star"></span></small>
+    <hr>
+    <input type="text" id="player-name" placeholder="Jouw naam..." value="Speler 1">
+    <label><input type="checkbox" id="sound-on" checked> Geluidseffecten aan</label>
+    <h4 style="margin:8px 0 4px;">Power-ups (max 2)</h4>
     <label><input type="checkbox" class="pu-select" value="trampoline" checked> Trampoline (3x)</label>
     <label><input type="checkbox" class="pu-select" value="multiball" checked> Multiball</label>
-    <p id="active-pu">Actief: Geen</p>
-
+    <label><input type="checkbox" class="pu-select" value="bomb"> Explosie Peg</label>
+    <p id="active-pu" style="font-size:13px; color:#2563eb; font-weight:bold;">Volgende: Geen</p>
+    <button class="alt" onclick="openLevelMenu()">Level Selectie</button>
+    <button onclick="loadLevel(levelNum)">Level Herstarten</button>
     <hr>
-    <h4>Variabelen</h4>
-    <label>Zwaartekracht: <span id="grav-val">0.35</span>
-      <input type="range" id="gravity" min="0.1" max="0.8" step="0.05" value="0.35">
-    </label>
-    <label>Schietkracht: <span id="power-val">11</span>
-      <input type="range" id="power" min="6" max="18" step="1" value="11">
-    </label>
-
-    <hr>
-    <h4>Level Editor</h4>
-    <label><input type="checkbox" id="editor-mode"> Editor modus aan</label>
-    <select id="brush-type">
-      <option value="blue-circle">Blauwe Peg (Cirkel)</option>
-      <option value="orange-circle">Oranje Peg (Doel)</option>
-      <option value="purple-circle">Paarse Peg (Bonus)</option>
-      <option value="green-circle">Groene Peg (Power-up)</option>
-      <option value="blue-rect">Blauw Blok (Vierkant)</option>
-      <option value="orange-rect">Oranje Blok (Vierkant)</option>
-    </select>
-    <button onclick="clearBoard()" style="margin-top:10px;">Bord wissen</button>
+    <h4 style="margin:4px 0;">🏆 Top 5 Scorebord</h4>
+    <ul id="leaderboard" class="lb-list"></ul>
+    <button class="ghost" onclick="toggleAdmin()">Admin Login</button>
+    <div id="admin-box" class="hidden">
+      <hr><label><input type="checkbox" id="editor-mode"> Editor modus aan</label>
+      <select id="brush-type">
+        <option value="blue-circle">Blauwe Peg</option><option value="orange-circle">Oranje Peg</option>
+        <option value="purple-circle">Paarse Peg</option><option value="green-circle">Groene Peg</option>
+        <option value="blue-rect">Blauw Blok</option><option value="orange-rect">Oranje Blok</option>
+        <option value="stone-rect">Steen Blok (Onbreekbaar)</option>
+      </select>
+      <button class="alt" onclick="exportLevel()">Exporteer Code</button>
+      <button onclick="importLevel()">Laad Code</button>
+      <textarea id="level-code" rows="2"></textarea>
+    </div>
   </div>
 
-  <canvas id="game" width="800" height="600"></canvas>
-
-  <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-
-    // Spelvariabelen
-    let score = 0;
-    let gravity = 0.35;
-    let shootPower = 11;
-    let balls = [];
-    let pegs = [];
-    let mouse = { x: 400, y: 300 };
-
-    // Niet-lineaire opvangbak
-    let bucket = { x: 400, y: 575, w: 120, h: 20, angle: 0, trampolineHits: 0 };
-
-    // Power-up status
-    let unlockedPowerup = null;
-    let activePowerup = null;
-
-    // UI koppelingen
-    document.getElementById("gravity").oninput = e => {
-      gravity = parseFloat(e.target.value);
-      document.getElementById("grav-val").innerText = gravity;
-    };
-    document.getElementById("power").oninput = e => {
-      shootPower = parseFloat(e.target.value);
-      document.getElementById("power-val").innerText = shootPower;
-    };
-
-    function shootBall() {
-      if (balls.length > 0) return;
-
-      activePowerup = unlockedPowerup;
-      unlockedPowerup = null;
-      updatePowerupUI();
-
-      if (activePowerup === "trampoline") {
-        bucket.trampolineHits = 3;
-      }
-
-      // Laat zeer scherpe hoeken toe (tot bijna horizontaal bij y = 15)
-      const targetY = Math.max(15, mouse.y);
-      const angle = Math.atan2(targetY - 30, mouse.x - 400);
-      const count = activePowerup === "multiball" ? 2 : 1;
-
-      for (let i = 0; i < count; i++) {
-        const spread = (i - (count - 1) / 2) * 0.15;
-        balls.push({
-          x: 400,
-          y: 30,
-          vx: Math.cos(angle + spread) * shootPower,
-          vy: Math.sin(angle + spread) * shootPower,
-          r: 8,
-          wallBounces: 0,
-          hasHitPeg: false // Houdt bij of de bal al een peg heeft geraakt
-        });
-      }
-    }
-
-
-    function updatePhysics() {
-      // Niet-lineaire emmer (sinusbeweging: snel in het midden, traag aan de randen)
-      bucket.angle += 0.025;
-      bucket.x = 400 + Math.sin(bucket.angle) * 320;
-
-      for (let i = balls.length - 1; i >= 0; i--) {
-        let b = balls[i];
-        b.vy += gravity;
-        b.x += b.vx;
-        b.y += b.vy;
-
-        // Zijwanden (Bankshot registratie)
-        if (b.x - b.r < 0) {
-          b.x = b.r;
-          b.vx *= -0.85;
-          if (!b.hasHitPeg) b.wallBounces++;
-        } else if (b.x + b.r > canvas.width) {
-          b.x = canvas.width - b.r;
-          b.vx *= -0.85;
-          if (!b.hasHitPeg) b.wallBounces++;
-        }
-
-
-        // Botsing met emmer of trampoline
-        if (b.y + b.r >= bucket.y && b.y - b.r <= bucket.y + bucket.h &&
-            b.x >= bucket.x - bucket.w / 2 && b.x <= bucket.x + bucket.w / 2 && b.vy > 0) {
-          if (bucket.trampolineHits > 0) {
-            b.vy = -Math.abs(b.vy) * 1.05; // Terug omhoog schieten
-            bucket.trampolineHits--;
-          } else {
-            score += 2500; // Gratis bal / emmerbonus
-            balls.splice(i, 1);
-            continue;
-          }
-        }
-
-        // Bal valt uit scherm
-        if (b.y - b.r > canvas.height) {
-          balls.splice(i, 1);
-        }
-      }
-
-      // Ronde voorbij? Verwijder geraakte pegs
-      if (balls.length === 0) {
-        pegs = pegs.filter(p => !p.hit);
-      }
-      document.getElementById("score").innerText = score;
-    }
-    function checkPegCollisions() {
-      for (let b of balls) {
-        for (let p of pegs) {
-          if (p.shape === "circle") {
-            let dx = b.x - p.x;
-            let dy = b.y - p.y;
-            let dist = Math.hypot(dx, dy);
-            if (dist < b.r + p.r) {
-              // Terugkaatsen op cirkel
-              let nx = dx / dist;
-              let ny = dy / dist;
-              let dot = b.vx * nx + b.vy * ny;
-              b.vx = (b.vx - 2 * dot * nx) * 0.85;
-              b.vy = (b.vy - 2 * dot * ny) * 0.85;
-              b.x = p.x + nx * (b.r + p.r);
-              b.y = p.y + ny * (b.r + p.r);
-              registerHit(b, p);
-            }
-          } else if (p.shape === "rect") {
-            // Dichtstbijzijnde punt op vierkant bepalen
-            let closestX = Math.max(p.x - p.w / 2, Math.min(b.x, p.x + p.w / 2));
-            let closestY = Math.max(p.y - p.h / 2, Math.min(b.y, p.y + p.h / 2));
-            let dx = b.x - closestX;
-            let dy = b.y - closestY;
-            let dist = Math.hypot(dx, dy);
-
-            if (dist < b.r) {
-              if (Math.abs(dx) > Math.abs(dy)) b.vx *= -0.85;
-              else b.vy *= -0.85;
-              registerHit(b, p);
-            }
-          }
-        }
-      }
-    }
-
-    function registerHit(ball, peg) {
-      // Controleer of dit een geldige bankshot is vóór de allereerste peg-treffer
-      const isCleanBankshot = !ball.hasHitPeg && ball.wallBounces > 0;
-      ball.hasHitPeg = true; // Vanaf nu tellen nieuwe muurstuiters niet meer
-
-      if (!peg.hit) {
-        peg.hit = true;
-        let pts = 100;
-        if (peg.color === "orange") pts = 500;
-        if (peg.color === "purple") pts = 2000;
-
-        // Bankshot bonussen alleen op de eerste peg na een muurstuit vanaf het kanon
-        if (isCleanBankshot) {
-          pts += 1000;
-          if (peg.color === "orange") pts += 5000;
-          if (peg.color === "purple") pts += 20000;
-        }
-
-        if (peg.color === "green") {
-          const selected = [...document.querySelectorAll(".pu-select:checked")].map(el => el.value);
-          if (selected.length > 0) {
-            unlockedPowerup = selected[Math.floor(Math.random() * selected.length)];
-            updatePowerupUI();
-          }
-        }
-        score += pts;
-      }
-    }
-
-
-    function updatePowerupUI() {
-      document.getElementById("active-pu").innerText =
-        "Volgende ronde: " + (unlockedPowerup ? unlockedPowerup.toUpperCase() : "Geen");
-    }
-    // Beperk power-up selectie tot maximaal 2
-    document.querySelectorAll(".pu-select").forEach(cb => {
-      cb.onchange = () => {
-        const checked = document.querySelectorAll(".pu-select:checked");
-        if (checked.length > 2) cb.checked = false;
-      };
-    });
-
-    canvas.addEventListener("mousemove", e => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    });
-
-    canvas.addEventListener("click", () => {
-      const isEditor = document.getElementById("editor-mode").checked;
-      if (isEditor) {
-        const [color, shape] = document.getElementById("brush-type").value.split("-");
-        pegs.push({
-          x: mouse.x, y: mouse.y,
-          r: 12, w: 28, h: 28,
-          color: color, shape: shape, hit: false
-        });
-      } else {
-        shootBall();
-      }
-    });
-
-    // Rechtermuisknop verwijdert een blok in editor-modus
-    canvas.addEventListener("contextmenu", e => {
-      e.preventDefault();
-      if (!document.getElementById("editor-mode").checked) return;
-      pegs = pegs.filter(p => Math.hypot(p.x - mouse.x, p.y - mouse.y) > 20);
-    });
-
-    function clearBoard() {
-      pegs = [];
-    }
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Richtlijn tekenen
-      // Richtlijn tekenen met scherpe hoek
-      if (balls.length === 0 && !document.getElementById("editor-mode").checked) {
-        const targetY = Math.max(15, mouse.y);
-        const angle = Math.atan2(targetY - 30, mouse.x - 400);
-        ctx.beginPath();
-        ctx.setLineDash([5, 5]);
-        ctx.moveTo(400, 30);
-        ctx.lineTo(400 + Math.cos(angle) * 180, 30 + Math.sin(angle) * 180);
-        ctx.strokeStyle = "rgba(255,255,255,0.5)";
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-        ctx.beginPath();
-        ctx.setLineDash([5, 5]);
-        ctx.moveTo(400, 30);
-        ctx.lineTo(mouse.x, mouse.y);
-        ctx.strokeStyle = "rgba(255,255,255,0.4)";
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      // Pegs en blokken tekenen
-      for (let p of pegs) {
-        ctx.fillStyle = p.hit ? "#ffffff" : p.color;
-        ctx.beginPath();
-        if (p.shape === "circle") {
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        } else {
-          ctx.rect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-        }
-        ctx.fill();
-      }
-
-      // Emmer of Trampoline tekenen
-      ctx.fillStyle = bucket.trampolineHits > 0 ? "#2ecc71" : "#e94560";
-      ctx.fillRect(bucket.x - bucket.w / 2, bucket.y, bucket.w, bucket.h);
-
-      // Ballen tekenen
-      ctx.fillStyle = "#f1c40f";
-      for (let b of balls) {
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-    function loop() {
-      if (!document.getElementById("editor-mode").checked) {
-        updatePhysics();
-        checkPegCollisions();
-      }
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    // Startlevel vullen
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 9; col++) {
-        let color = "blue";
-        if ((row + col) % 4 === 0) color = "orange";
-        if (row === 2 && col === 4) color = "purple";
-        if (row === 3 && (col === 2 || col === 6)) color = "green";
-        pegs.push({
-          x: 160 + col * 60 + (row % 2) * 30,
-          y: 160 + row * 55,
-          r: 12, w: 28, h: 28,
-          color: color, shape: "circle", hit: false
-        });
-      }
-    }
-
-    loop();
-
-  </script>
+  <div class="stage">
+    <canvas id="game" width="800" height="600"></canvas>
+    <div id="win-overlay" class="overlay hidden"><div class="modal">
+      <h2 id="win-title">Level Gehaald!</h2>
+      <h1 id="win-score" style="color:#2563eb; font-size:40px; margin:10px 0;">0</h1>
+      <p id="win-sub"></p>
+      <button class="share" id="share-btn" onclick="shareChallenge()">📲 Daag een vriend uit</button>
+      <button class="alt" onclick="loadLevel(levelNum + 1)">Volgend Level</button>
+      <button class="ghost" onclick="openLevelMenu()">Naar Level Menu</button>
+    </div></div>
+    <div id="lose-overlay" class="overlay hidden"><div class="modal">
+      <h2>Geen ballen meer!</h2><p id="lose-sub"></p>
+      <button class="alt" onclick="loadLevel(levelNum)">Opnieuw Proberen</button>
+      <button class="ghost" onclick="openLevelMenu()">Naar Level Menu</button>
+    </div></div>
+    <div id="menu-overlay" class="overlay hidden"><div class="modal">
+      <h2>Kies een Level</h2><div id="level-grid" class="grid"></div>
+      <button class="ghost" onclick="closeModals()">Sluiten</button>
+    </div></div>
+  </div>
+  <script src="assets.js"></script><script src="sound.js"></script><script src="cloud.js"></script>
+  <script src="state.js"></script><script src="ui.js"></script><script src="levels.js"></script>
+  <script src="physics.js"></script><script src="main.js"></script>
 </body>
 </html>
