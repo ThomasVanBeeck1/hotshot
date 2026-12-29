@@ -100,3 +100,38 @@ function updatePhysics() {
   if (balls.length === 0) checkLevelStatus();
   if (document.getElementById("score")) document.getElementById("score").innerText = score.toLocaleString("nl-NL");
 }
+
+function registerHit(ball, peg) {
+  if (peg.color === "stone") { playTone(140, "square", 0.08); spawnParticles(ball.x, ball.y, "#cbd5e1", 6); return; }
+  const isCleanBank = !ball.hasHitPeg && ball.wallBounces > 0;
+  const isLongShot = ball.lastHitPos && Math.hypot(peg.x - ball.lastHitPos.x, peg.y - ball.lastHitPos.y) >= canvas.width * 0.6;
+  ball.hasHitPeg = true; ball.lastHitPos = { x: peg.x, y: peg.y };
+
+  if (!peg.hit) {
+    peg.hit = true; peg.fadeTimer = 60; comboCount++;
+    const base = peg.color === "orange" ? 500 : peg.color === "purple" ? 2000 : 100;
+    let pts = Math.round(base * getBoardMultiplier() * (1 + (comboCount - 1) * 0.25));
+    spawnParticles(peg.x, peg.y, activePowerups.includes("fireball") ? "#f97316" : PALETTE[peg.color].glow, isCleanBank ? 28 : 14);
+
+    if (isCleanBank) {
+      const bonus = Math.round((peg.color === "orange" ? 5000 : peg.color === "purple" ? 20000 : 1000) * getActivePerks().bankBonus);
+      pts += bonus; shakeTime = 14; flashAlpha = 0.3;
+      addPopup(peg.x, peg.y - 26, `BANKSHOT! +${bonus}`, "#f43f5e", bonus); playBankshotSound();
+    } else if (isLongShot) {
+      pts += 2500; addPopup(peg.x, peg.y - 24, "LONG SHOT! +2500", "#8b5cf6", 5000); playBankshotSound();
+    } else playPegSound(comboCount, peg.color === "orange");
+
+    const bigCombo = comboCount >= 5 && comboCount % 5 === 0 ? ` 🔥 ${comboCount}x!` : "";
+    addPopup(peg.x, peg.y, `+${pts.toLocaleString("nl-NL")}${bigCombo}`, bigCombo ? "#f43f5e" : "#0f172a", bigCombo ? pts * 2 : pts);
+
+    if (peg.color === "green" || peg.color === "red") {
+      const pu = peg.color === "green" ? chosenPowerups[0] : (chosenPowerups[1] || chosenPowerups[0]);
+      if (pu && !unlockedPowerups.includes(pu)) { unlockedPowerups.push(pu); addPopup(peg.x, peg.y - 26, `⚡ ${pu.toUpperCase()} KLAAR!`, "#10b981", 9000); }
+    }
+    if (activePowerups.includes("bomb")) {
+      shakeTime = 12;
+      pegs.forEach(p => { if (!p.hit && p.color !== "stone" && Math.hypot(p.x - peg.x, p.y - peg.y) < 85) { p.hit = true; p.fadeTimer = 60; } });
+    }
+    score += pts;
+  }
+}
