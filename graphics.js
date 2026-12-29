@@ -47,7 +47,9 @@ function drawGlossyPeg(p) {
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.fillStyle = "rgba(255,255,255,0.85)";
     ctx.beginPath(); ctx.ellipse(p.x - p.r * 0.32, p.y - p.r * 0.32, p.r * 0.32, p.r * 0.16, -0.7, 0, Math.PI * 2); ctx.fill();
   } else {
-    const x = p.x - p.w / 2, y = p.y - p.h / 2;
+    ctx.translate(p.x, p.y);
+    if (p.angle) ctx.rotate(p.angle);
+    const x = -p.w / 2, y = -p.h / 2;
     const g = ctx.createLinearGradient(x, y, x, y + p.h);
     g.addColorStop(0, p.hit ? "#fff" : pal.light); g.addColorStop(0.5, p.hit ? pal.light : pal.main); g.addColorStop(1, pal.dark);
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, p.w, p.h, 7); ctx.fill();

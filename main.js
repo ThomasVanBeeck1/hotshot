@@ -34,28 +34,37 @@ canvas.addEventListener("contextmenu", e => { e.preventDefault(); if (isAdmin &&
 function drawHUD() {
   const active = pegs.filter(p => !p.hit && p.color !== "stone").length;
   const pct = initialPegCount > 0 ? Math.min(1, Math.max(0, 1 - active / initialPegCount)) : 0;
-  ctx.fillStyle = "rgba(15, 23, 42, 0.14)"; ctx.beginPath(); ctx.roundRect(18, 120, 18, 340, 9); ctx.fill();
-  const grad = ctx.createLinearGradient(0, 460, 0, 120);
-  grad.addColorStop(0, "#38bdf8"); grad.addColorStop(0.5, "#f59e0b"); grad.addColorStop(1, "#f43f5e");
-  ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(18, 460 - 340 * pct, 18, 340 * pct, 9); ctx.fill();
-  ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(`x${getBoardMultiplier()}`, 27, 110);
 
+  // Power-up Box Linksboven (los van het kanon)
+  ctx.fillStyle = "rgba(15, 23, 42, 0.78)"; ctx.beginPath(); ctx.roundRect(12, 12, 165, 88, 12); ctx.fill();
+  ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(`${selectedAvatar.icon} POWER-UPS`, 22, 28);
+  const icons = { fireball: "🔥 Vuurbal", trampoline: "🟢 Trampoline", multiball: "⚡ Multiball", bomb: "💥 Explosie" };
+  [chosenPowerups[0], chosenPowerups[1]].forEach((puId, i) => {
+    const y = 48 + i * 24, isAct = activePowerups.includes(puId), isRdy = unlockedPowerups.includes(puId);
+    ctx.fillStyle = isAct ? "#f97316" : isRdy ? "#22c55e" : "#e2e8f0";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`${i === 0 ? "🟢" : "🔴"} ${icons[puId] || "-"}`, 22, y);
+    if (isAct || isRdy) ctx.fillText(isAct ? "ACTIEF" : "KLAAR", 125, y);
+  });
+
+  // Multiplier balk links
+  ctx.fillStyle = "rgba(15, 23, 42, 0.14)"; ctx.beginPath(); ctx.roundRect(18, 130, 18, 330, 9); ctx.fill();
+  const grad = ctx.createLinearGradient(0, 460, 0, 130);
+  grad.addColorStop(0, "#38bdf8"); grad.addColorStop(0.5, "#f59e0b"); grad.addColorStop(1, "#f43f5e");
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(18, 460 - 330 * pct, 18, 330 * pct, 9); ctx.fill();
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillText(`x${getBoardMultiplier()}`, 27, 120);
+
+  // Ballenkoker rechts
   ctx.fillStyle = "rgba(15, 23, 42, 0.14)"; ctx.beginPath(); ctx.roundRect(762, 120, 22, 230, 11); ctx.fill();
   for (let i = 0; i < Math.min(ballsLeft, 10); i++) drawGlossyBall({ x: 773, y: 335 - i * 21, r: 7 });
-  ctx.font = "28px sans-serif"; ctx.textAlign = "left"; ctx.fillText(selectedAvatar.icon, 20, 82);
 
-  const icons = { fireball: "🔥", trampoline: "🟢", multiball: "⚡", bomb: "💥" };
-  [chosenPowerups[0], chosenPowerups[1]].forEach((puId, i) => {
-    const mx = 310 + i * 180, my = 72, isAct = activePowerups.includes(puId), isRdy = unlockedPowerups.includes(puId);
-    ctx.fillStyle = isAct ? "#fdba74" : isRdy ? "#fef08a" : "rgba(255,255,255,0.85)";
-    ctx.beginPath(); ctx.arc(mx, my, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = i === 0 ? "#22c55e" : "#f43f5e"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(icons[puId] || "?", mx, my + 6);
-    if (isAct || isRdy) {
-      ctx.font = "bold 10px sans-serif"; ctx.fillStyle = isAct ? "#ea580c" : "#15803d";
-      ctx.fillText(isAct ? "ACTIEF!" : "KLAAR!", mx, my + 28);
-    }
-  });
+  // Doel-banner rechtsboven
+  if (typeof levelGoalText !== "undefined" && levelGoalText) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.78)"; ctx.beginPath(); ctx.roundRect(555, 12, 230, 32, 10); ctx.fill();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(levelGoalText, 670, 32);
+  }
 }
 
 function draw() {
